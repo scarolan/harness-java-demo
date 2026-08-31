@@ -70,9 +70,7 @@ pipeline:
         identifier: security_scan
         type: SecurityTests
         spec:
-          cloneCodebase: true
-          sharedPaths:
-            - /root/.m2
+          cloneCodebase: false
           infrastructure:
             type: KubernetesDirect
             spec:
@@ -83,32 +81,6 @@ pipeline:
           execution:
             steps:
               - step:
-                  name: Cache Maven Dependencies
-                  identifier: cache_maven_deps
-                  type: Run
-                  spec:
-                    connectorRef: docker_hub_public
-                    image: maven:3.9-eclipse-temurin-21
-                    command: |
-                      mkdir -p /root/.m2
-                      cat > /root/.m2/settings.xml << 'SETTINGS'
-                      <settings>
-                        <mirrors>
-                          <mirror>
-                            <id>google-maven-central</id>
-                            <name>Google Maven Central Mirror</name>
-                            <url>https://maven-central.storage.googleapis.com/maven2/</url>
-                            <mirrorOf>central</mirrorOf>
-                          </mirror>
-                        </mirrors>
-                      </settings>
-                      SETTINGS
-                      cd /harness/app
-                      mvn dependency:go-offline -B -s /root/.m2/settings.xml
-                    resources:
-                      limits:
-                        memory: 1Gi
-              - step:
                   name: Aqua Trivy Scan
                   identifier: aqua_trivy_scan
                   type: AquaTrivy
@@ -117,10 +89,16 @@ pipeline:
                     config: default
                     target:
                       name: java-demo
-                      type: repository
-                      workspace: /harness
+                      type: container
+                      variant: <+pipeline.sequenceId>
+                    privileged: true
+                    image:
+                      type: docker_v2
+                      name: ${IMAGE_PATH}
+                      domain: pkg.harness.io
+                      tag: build-<+pipeline.sequenceId>
                     settings:
-                      tool_args: "--offline-scan --insecure --db-repository ghcr.io/aquasecurity/trivy-db --java-db-repository ghcr.io/aquasecurity/trivy-java-db"
+                      tool_args: "--insecure --db-repository ghcr.io/aquasecurity/trivy-db --java-db-repository ghcr.io/aquasecurity/trivy-java-db"
                       bypass_ssl_check: "true"
 
     - stage:
