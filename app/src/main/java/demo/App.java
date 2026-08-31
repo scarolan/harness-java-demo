@@ -150,9 +150,14 @@ public class App {
     font-size: 2.5rem;
     font-weight: 700;
     margin-bottom: 0.25rem;
+  }
+  h1 .grad {
     background: linear-gradient(135deg, #00d4aa, #0099ff);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
+  }
+  h1 .emoji {
+    -webkit-text-fill-color: initial;
   }
   .subtitle {
     font-size: 1rem;
@@ -233,7 +238,7 @@ public class App {
 <body>
 <div class="hero"></div>
 <div class="container">
-  <h1>&#9749; Java Demo</h1>
+  <h1><span class="emoji">&#9749;</span> <span class="grad">Java Demo</span></h1>
   <p class="subtitle">Deployed by Harness &mdash; version <span class="badge">{{VERSION}}</span></p>
 
   <div class="card">
