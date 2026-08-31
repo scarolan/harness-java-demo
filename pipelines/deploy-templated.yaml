@@ -31,10 +31,10 @@ pipeline:
                       type: Run
                       spec:
                         connectorRef: docker_hub_public
-                        image: golang:1.23
+                        image: maven:3.9-eclipse-temurin-21
                         command: |
                           cd app
-                          go test ./...
+                          mvn test
                   - step:
                       identifier: build_push
                       type: BuildAndPushDockerRegistry

@@ -1,49 +1,96 @@
-package handler
+package demo;
 
-import (
-	"encoding/json"
-	"net/http"
-	"os"
-	"time"
-)
+import io.javalin.Javalin;
+import io.javalin.http.staticfiles.Location;
 
-var startTime = time.Now()
+import java.net.InetAddress;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Locale;
+import java.util.Map;
 
-func version() string {
-	if v := os.Getenv("APP_VERSION"); v != "" {
-		return v
-	}
-	return "dev"
-}
+public class App {
+    private static final Instant startTime = Instant.now();
 
-func hostname() string {
-	h, _ := os.Hostname()
-	return h
-}
+    public static Javalin createApp() {
+        return Javalin.create(config -> {
+            if (App.class.getResource("/static") != null) {
+                config.staticFiles.add(staticFiles -> {
+                    staticFiles.hostedPath = "/static";
+                    staticFiles.directory = "/static";
+                    staticFiles.location = Location.CLASSPATH;
+                });
+            }
+        })
+        .get("/", ctx -> {
+            ctx.contentType("text/html");
+            ctx.result(indexHtml());
+        })
+        .get("/health", ctx -> ctx.json(Map.of(
+            "status", "healthy",
+            "uptime", formatUptime()
+        )))
+        .get("/version", ctx -> ctx.json(Map.of(
+            "version", getVersion(),
+            "hostname", getHostname()
+        )));
+    }
 
-func Index(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "text/html")
-	w.Write([]byte(indexHTML()))
-}
+    public static void main(String[] args) {
+        int port = getPort();
+        createApp().start(port);
+    }
 
-func Health(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(map[string]any{
-		"status": "healthy",
-		"uptime": time.Since(startTime).String(),
-	})
-}
+    public static int getPort() {
+        String portEnv = System.getenv("PORT");
+        if (portEnv != null && !portEnv.isBlank()) {
+            try {
+                return Integer.parseInt(portEnv);
+            } catch (NumberFormatException ignored) {
+            }
+        }
+        return 8080;
+    }
 
-func Version(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(map[string]any{
-		"version":  version(),
-		"hostname": hostname(),
-	})
-}
+    public static String getVersion() {
+        String v = System.getenv("APP_VERSION");
+        return (v != null && !v.isBlank()) ? v : "dev";
+    }
 
-func indexHTML() string {
-	return `<!DOCTYPE html>
+    public static String getHostname() {
+        try {
+            return InetAddress.getLocalHost().getHostName();
+        } catch (Exception e) {
+            return "localhost";
+        }
+    }
+
+    public static String formatUptime() {
+        Duration d = Duration.between(startTime, Instant.now());
+        long seconds = d.getSeconds();
+        long nanos = d.getNano();
+        double totalSeconds = seconds + nanos / 1_000_000_000.0;
+        if (seconds < 60) {
+            return String.format(Locale.US, "%.6fs", totalSeconds);
+        }
+        long minutes = seconds / 60;
+        double sec = (seconds % 60) + nanos / 1_000_000_000.0;
+        if (minutes < 60) {
+            return String.format(Locale.US, "%dm%.3fs", minutes, sec);
+        }
+        long hours = minutes / 60;
+        minutes = minutes % 60;
+        return String.format(Locale.US, "%dh%dm%.3fs", hours, minutes, sec);
+    }
+
+    public static String indexHtml() {
+        return INDEX_HTML
+            .replace("{{VERSION}}", getVersion())
+            .replace("{{HOSTNAME}}", getHostname());
+    }
+
+    private static final String INDEX_HTML = """
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -173,17 +220,17 @@ func indexHTML() string {
 <div class="hero"></div>
 <div class="container">
   <h1>Demo App</h1>
-  <p class="subtitle">Deployed by Harness &mdash; version <span class="badge">` + version() + `</span></p>
+  <p class="subtitle">Deployed by Harness &mdash; version <span class="badge">{{VERSION}}</span></p>
 
   <div class="card">
     <h2>Deployment Info</h2>
     <div class="metrics">
       <div class="metric">
-        <div class="value">` + version() + `</div>
+        <div class="value">{{VERSION}}</div>
         <div class="label">Version</div>
       </div>
       <div class="metric">
-        <div class="value">` + hostname() + `</div>
+        <div class="value">{{HOSTNAME}}</div>
         <div class="label">Pod</div>
       </div>
       <div class="metric">
@@ -216,12 +263,12 @@ async function updateUptime() {
   try {
     const r = await fetch('/health');
     const d = await r.json();
-    document.getElementById('uptime').textContent = d.uptime.replace(/(\d+\.\d{2})\d+/, '$1');
+    document.getElementById('uptime').textContent = d.uptime.replace(/(\\d+\\.\\d{2})\\d+/, '$1');
   } catch(e) {}
 }
 updateUptime();
 setInterval(updateUptime, 5000);
 </script>
 </body>
-</html>`
+</html>""";
 }

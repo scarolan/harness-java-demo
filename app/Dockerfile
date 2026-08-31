@@ -1,13 +1,21 @@
-FROM golang:1.22-alpine AS build
-WORKDIR /src
-COPY go.mod ./
-COPY go.sum* ./
-RUN go mod download
-COPY . .
-RUN CGO_ENABLED=0 go build -ldflags="-s -w" -o /app ./cmd/server
+# Build stage
+FROM eclipse-temurin:21-jdk AS build
+RUN apt-get update && apt-get install -y maven && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
 
-FROM scratch
-COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
-COPY --from=build /app /app
+COPY pom.xml .
+RUN mvn dependency:go-offline
+
+COPY src ./src
+RUN mvn package -DskipTests
+
+# Runtime stage
+FROM eclipse-temurin:21-jre-alpine
+WORKDIR /app
+
+ENV PORT=8080
 EXPOSE 8080
-ENTRYPOINT ["/app"]
+
+COPY --from=build /app/target/app.jar app.jar
+
+ENTRYPOINT ["java", "-jar", "app.jar"]

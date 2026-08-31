@@ -1,25 +1,27 @@
-# Go Starter
+# Java Starter
 
-A minimal Go HTTP service with health and version endpoints. Designed to be the "app" in a Harness CI/CD demo — simple enough to understand in 30 seconds, complete enough to demonstrate real pipeline behavior.
+A minimal Javalin HTTP service with health and version endpoints. Designed to be the "app" in a Harness CI/CD demo — simple enough to understand in 30 seconds, complete enough to demonstrate real pipeline behavior.
 
 ## What's included
 
-- `cmd/server/main.go` — entry point
-- `internal/handler/` — HTTP handlers with tests
-- `Dockerfile` — multi-stage build, `FROM scratch` final image (~7MB)
+- `src/main/java/demo/App.java` — Javalin application and HTTP handlers
+- `src/test/java/demo/AppTest.java` — unit tests
+- `Dockerfile` — multi-stage build using `eclipse-temurin:21-jdk` and `eclipse-temurin:21-jre-alpine`
 - `helm/demo-app/` — Helm chart for k8s deployment
 
 ## Usage
 
 ```bash
 # Copy into your demo
-cp -r starters/go/. app/
+cp -r starters/java/. app/
 
 # Run locally
-cd app && go run ./cmd/server
+cd app && mvn compile exec:java -Dexec.mainClass="demo.App"
+# or
+mvn package && java -jar target/app.jar
 
 # Run tests
-go test ./...
+mvn test
 
 # Build container
 docker build -t demo-app:latest .
@@ -40,4 +42,4 @@ helm upgrade --install demo-app helm/demo-app -n demo --create-namespace
 
 - Set `APP_VERSION` env var to control reported version
 - Set `PORT` env var to change listen port (default: 8080)
-- Extend with your own endpoints in `internal/handler/`
+- Extend with your own endpoints in `src/main/java/demo/App.java`
