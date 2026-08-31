@@ -80,51 +80,46 @@ pipeline:
               os: Linux
           execution:
             steps:
-              - step:
-                  name: Repo Vulnerability Scan
-                  identifier: repo_vuln_scan
-                  type: AquaTrivy
-                  spec:
-                    mode: orchestration
-                    config: default
-                    target:
-                      name: java-demo
-                      type: repository
-                      variant: <+pipeline.sequenceId>
-                    privileged: true
-                    resources:
-                      limits:
-                        memory: 4Gi
-                        cpu: "2"
-                    settings:
-                      tool_args: "--offline-scan --insecure --db-repository ghcr.io/aquasecurity/trivy-db --java-db-repository ghcr.io/aquasecurity/trivy-java-db"
-                      bypass_ssl_check: "true"
-              - step:
-                  name: Container Image Scan
-                  identifier: container_image_scan
-                  type: AquaTrivy
-                  spec:
-                    mode: orchestration
-                    config: default
-                    target:
-                      name: java-demo
-                      type: container
-                      variant: <+pipeline.sequenceId>
-                    privileged: true
-                    image:
-                      type: docker_v2
-                      name: ${IMAGE_PATH}
-                      domain: pkg.harness.io
-                      tag: build-<+pipeline.sequenceId>
-                      access_id: <+pipeline.triggeredBy.email>
-                      access_token: <+secrets.getValue("harness_code_pat")>
-                    resources:
-                      limits:
-                        memory: 4Gi
-                        cpu: "2"
-                    settings:
-                      tool_args: "--insecure --db-repository ghcr.io/aquasecurity/trivy-db --java-db-repository ghcr.io/aquasecurity/trivy-java-db"
-                      bypass_ssl_check: "true"
+              - parallel:
+                  - step:
+                      name: SAST Scan
+                      identifier: sast_scan
+                      type: Semgrep
+                      spec:
+                        mode: orchestration
+                        config: default
+                        target:
+                          type: repository
+                          detection: auto
+                        advanced:
+                          log:
+                            level: info
+                  - step:
+                      name: Container Image Scan
+                      identifier: container_image_scan
+                      type: AquaTrivy
+                      spec:
+                        mode: orchestration
+                        config: default
+                        target:
+                          name: java-demo
+                          type: container
+                          variant: <+pipeline.sequenceId>
+                        privileged: true
+                        image:
+                          type: docker_v2
+                          name: ${IMAGE_PATH}
+                          domain: pkg.harness.io
+                          tag: build-<+pipeline.sequenceId>
+                          access_id: <+pipeline.triggeredBy.email>
+                          access_token: <+secrets.getValue("harness_code_pat")>
+                        resources:
+                          limits:
+                            memory: 4Gi
+                            cpu: "2"
+                        settings:
+                          tool_args: "--insecure --db-repository ghcr.io/aquasecurity/trivy-db --java-db-repository ghcr.io/aquasecurity/trivy-java-db"
+                          bypass_ssl_check: "true"
 
     - stage:
         name: Deploy to Dev
