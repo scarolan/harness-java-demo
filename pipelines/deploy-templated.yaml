@@ -20,6 +20,8 @@ pipeline:
           templateInputs:
             type: CI
             spec:
+              sharedPaths:
+                - /root/.m2
               infrastructure:
                 type: KubernetesDirect
                 spec:
@@ -33,8 +35,23 @@ pipeline:
                         connectorRef: docker_hub_public
                         image: maven:3.9-eclipse-temurin-21
                         command: |
+                          mkdir -p /root/.m2
+                          cat > /root/.m2/settings.xml << 'SETTINGS'
+                          <settings>
+                            <mirrors>
+                              <mirror>
+                                <id>google-maven-central</id>
+                                <name>Google Maven Central Mirror</name>
+                                <url>https://maven-central.storage.googleapis.com/maven2/</url>
+                                <mirrorOf>central</mirrorOf>
+                              </mirror>
+                            </mirrors>
+                          </settings>
+                          SETTINGS
                           cd app
-                          mvn test
+                          mvn dependency:go-offline -B -s /root/.m2/settings.xml
+                          mvn test -s /root/.m2/settings.xml
+                          mv pom.xml pom.xml.bak
                   - step:
                       identifier: build_push
                       type: BuildAndPushDockerRegistry
@@ -47,6 +64,64 @@ pipeline:
                       type: Run
                       spec:
                         connectorRef: docker_hub_public
+
+    - stage:
+        name: Security Scan
+        identifier: security_scan
+        type: SecurityTests
+        spec:
+          cloneCodebase: true
+          sharedPaths:
+            - /root/.m2
+          infrastructure:
+            type: KubernetesDirect
+            spec:
+              connectorRef: ${K8S_CONNECTOR}
+              namespace: harness-ci
+              automountServiceAccountToken: true
+              os: Linux
+          execution:
+            steps:
+              - step:
+                  name: Cache Maven Dependencies
+                  identifier: cache_maven_deps
+                  type: Run
+                  spec:
+                    connectorRef: docker_hub_public
+                    image: maven:3.9-eclipse-temurin-21
+                    command: |
+                      mkdir -p /root/.m2
+                      cat > /root/.m2/settings.xml << 'SETTINGS'
+                      <settings>
+                        <mirrors>
+                          <mirror>
+                            <id>google-maven-central</id>
+                            <name>Google Maven Central Mirror</name>
+                            <url>https://maven-central.storage.googleapis.com/maven2/</url>
+                            <mirrorOf>central</mirrorOf>
+                          </mirror>
+                        </mirrors>
+                      </settings>
+                      SETTINGS
+                      cd /harness/app
+                      mvn dependency:go-offline -B -s /root/.m2/settings.xml
+                    resources:
+                      limits:
+                        memory: 1Gi
+              - step:
+                  name: Aqua Trivy Scan
+                  identifier: aqua_trivy_scan
+                  type: AquaTrivy
+                  spec:
+                    mode: orchestration
+                    config: default
+                    target:
+                      name: java-demo
+                      type: repository
+                      workspace: /harness
+                    settings:
+                      tool_args: "--offline-scan --insecure --db-repository ghcr.io/aquasecurity/trivy-db --java-db-repository ghcr.io/aquasecurity/trivy-java-db"
+                      bypass_ssl_check: "true"
 
     - stage:
         name: Deploy to Dev
