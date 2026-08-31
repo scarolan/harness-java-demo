@@ -1,6 +1,6 @@
 pipeline:
-  name: Demo Deploy
-  identifier: demo_deploy
+  name: Java Demo
+  identifier: java_demo
   projectIdentifier: ${PROJECT_ID}
   orgIdentifier: ${ORG_ID}
   tags: {}

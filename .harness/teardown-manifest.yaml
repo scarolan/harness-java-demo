@@ -3,10 +3,10 @@
 
 triggers:
   - on_push_main
-    pipeline: demo_deploy
+    pipeline: java_demo
 
 pipelines:
-  - demo_deploy
+  - java_demo
 
 infrastructures:
   - rancher_desktop_seanc

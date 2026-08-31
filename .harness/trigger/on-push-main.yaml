@@ -3,7 +3,7 @@ trigger:
   identifier: on_push_main
   orgIdentifier: ${ORG_ID}
   projectIdentifier: ${PROJECT_ID}
-  pipelineIdentifier: demo_deploy
+  pipelineIdentifier: java_demo
   enabled: true
   source:
     type: Webhook
