@@ -1,13 +1,13 @@
-# Talk track: Software Delivery Agent demo
+# Talk track: Java App Deployment with Harness
 
-> **Product:** Harness Software Delivery Agent
-> **Category:** Autonomous SDLC
-> **What we show:** Builds, code deployments, code repositories
-> **One-liner:** "Coding agents create and change code. The Software Delivery Agent takes each change safely through production."
+> **Product:** Harness Continuous Integration & Continuous Delivery (CI/CD)
+> **Category:** CI/CD
+> **What we show:** Automated builds of a Java (Maven) application, automated containerization, approvals, and K8s deployments.
+> **One-liner:** "Harness provides a turn-key platform for Java developers to go from commit to production with enterprise-grade guardrails."
 
 ## Who this is for
 
-Teams with little or no CI/CD. They deploy manually (SSH + scripts, drag-and-drop, or that one person who knows how), have no approval gates, and ship infrequently because deploys are scary. You're usually talking to the DevOps/Platform Eng lead, or the dev who got stuck with deploy duty.
+Java development teams transitioning from legacy CI/CD or manual deployments to Kubernetes. They might be using Jenkins scripts right now, lacking clear approval gates, and finding container/K8s deployments complex to orchestrate securely.
 
 ## Pain points we're solving
 

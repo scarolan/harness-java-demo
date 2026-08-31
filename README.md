@@ -1,27 +1,58 @@
-# Harness CI/CD Demo Builder
+# Java CI/CD Demo
 
-Ready-to-run Harness pipeline demos with approval gates, smoke tests, and automatic rollback. Pick a starter app (Go, Java, Node.js, Python, .NET), run setup, demo it.
+This demo illustrates a complete end-to-end CI/CD workflow for a Java (Maven) application on Kubernetes using Harness.
+It showcases automated builds, containerization using Kaniko, multi-environment deployments (`dev` and `prod`), 
+smoke testing, and human-in-the-loop approvals.
 
-## Start a new demo
+## What's included
 
-```bash
-./scripts/new-demo.sh my-demo-acme
-cd my-demo-acme
-./scripts/preflight.sh
-./scripts/setup.sh
-```
+- **Java application**: Basic Java app configured with Maven and Javalin.
+- **Dockerfile**: Optimized multi-stage build using `eclipse-temurin:21`.
+- **Harness CI/CD Pipeline**:
+  - `Build and Test`: Compiles and tests via Maven, builds container image, and pushes to Harness Artifact Registry.
+  - `Deploy to Dev`: Rolls out the image to the `dev` namespace, waits for steady state, and runs a smoke test.
+  - `Approve for Production`: Pauses for a manual human approval before proceeding.
+  - `Deploy to Prod`: Rolls out to the `prod` namespace after approval.
 
-That gives you a new repo on Harness Code with your chosen app, pipeline, and all templates. Run `setup.sh` to wire up the k8s namespaces and image pull secrets, then follow "Create Harness entities" below to get the pipeline live.
+## Requirements
+- Rancher Desktop / k3s running locally
+- Docker runtime
+- Authenticated Harness CLI (`harness`)
 
-### Or just let Claude do it
+## Reproduction Steps
 
-Open Claude Code in the new repo and tell it what you want:
-
-```
-claude "Set up a Python demo. Run preflight, setup, create all Harness entities, and run the pipeline."
-```
-
-It reads CLAUDE.md and follows the steps. Just tell it which starter (Go, Java, Node.js, Python, .NET). You can also ask it to customize the app for a specific customer or write the talk track.
+1. **Preflight**: Verify your local tools.
+   ```bash
+   ./scripts/preflight.sh
+   ```
+2. **Setup**: Generate your `.env` config file and create k8s namespaces.
+   ```bash
+   ./scripts/setup.sh
+   ```
+3. **Deploy Harness Resources**: The provided script and commands apply the pre-built `.harness` definitions to your project.
+   ```bash
+   set -a; source .env; set +a
+   
+   envsubst < .harness/connectors/harness-code.yaml | harness create connector --org $ORG_ID --project $PROJECT_ID -f -
+   envsubst < .harness/connectors/harness-artifact-registry.yaml | harness create connector --org $ORG_ID --project $PROJECT_ID -f -
+   envsubst < .harness/connectors/docker-hub-public.yaml | harness create connector --org $ORG_ID --project $PROJECT_ID -f -
+   
+   envsubst < .harness/service/k8s-helm.yaml | harness create service --org $ORG_ID --project $PROJECT_ID -f -
+   
+   envsubst < .harness/environment/dev.yaml | harness create environment --org $ORG_ID --project $PROJECT_ID -f -
+   envsubst < .harness/environment/prod.yaml | harness create environment --org $ORG_ID --project $PROJECT_ID -f -
+   
+   envsubst < .harness/infrastructure/k8s-demo.yaml | harness create infrastructure --org $ORG_ID --project $PROJECT_ID -f -
+   envsubst < .harness/infrastructure/k8s-prod.yaml | harness create infrastructure --org $ORG_ID --project $PROJECT_ID -f -
+   
+   ./scripts/apply-pipeline.sh pipelines/deploy-templated.yaml
+   
+   envsubst < .harness/trigger/on-push-main.yaml | harness create trigger demo_deploy --org $ORG_ID --project $PROJECT_ID -f -
+   ```
+4. **Execute**:
+   ```bash
+   harness execute pipeline demo_deploy --org sandbox --project <your-project>
+   ```
 
 ### Available starters
 
