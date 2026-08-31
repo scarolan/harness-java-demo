@@ -1,0 +1,23 @@
+identifier: harness_code
+name: harness-code
+orgIdentifier: ${ORG_ID}
+projectIdentifier: ${PROJECT_ID}
+description: "Harness Code connector for CI codebase and triggers"
+type: Github
+spec:
+  url: https://git.harness.io/${ACCOUNT_ID_ORIG}/${ORG_ID}/${PROJECT_ID}
+  validationRepo: ${REPO_NAME}
+  authentication:
+    type: Http
+    spec:
+      type: UsernameToken
+      spec:
+        username: harness
+        usernameRef: null
+        tokenRef: harness_code_pat
+  apiAccess: null
+  delegateSelectors:
+    - demo-delegate
+  executeOnDelegate: true
+  type: Account
+  ignoreTestConnection: true

@@ -1,0 +1,31 @@
+trigger:
+  name: On Push to Main
+  identifier: on_push_main
+  orgIdentifier: ${ORG_ID}
+  projectIdentifier: ${PROJECT_ID}
+  pipelineIdentifier: demo_deploy
+  enabled: true
+  source:
+    type: Webhook
+    spec:
+      type: Harness
+      spec:
+        type: Push
+        spec:
+          connectorRef: harness_code
+          repoName: ${REPO_NAME}
+          autoAbortPreviousExecutions: true
+          payloadConditions:
+            - key: targetBranch
+              operator: Equals
+              value: main
+          actions: []
+  inputYaml: |
+    pipeline:
+      properties:
+        ci:
+          codebase:
+            build:
+              type: branch
+              spec:
+                branch: <+trigger.branch>

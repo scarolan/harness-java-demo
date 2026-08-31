@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Verifies that required org-level stage templates exist.
+# This is a READ-ONLY check — it does NOT create or modify templates.
+# If templates are missing, contact a senior SE to run: scripts/publish-templates.sh
+
+if [ ! -f ".env" ]; then
+  echo "ERROR: .env not found — run scripts/setup.sh first"
+  exit 1
+fi
+
+set -a; source .env; set +a
+
+PAT=$(grep -A2 '^\[default\]' ~/.harness/credentials 2>/dev/null | grep 'pat_token' | sed 's/.*"\(.*\)"/\1/' || echo "")
+if [ -z "$PAT" ]; then
+  echo "ERROR: Cannot read PAT from ~/.harness/credentials"
+  exit 1
+fi
+
+REQUIRED_TEMPLATES=(
+  "demo_build_and_test:v1"
+  "demo_deploy_k8s:v1"
+  "demo_approval:v1"
+)
+
+MISSING=0
+
+echo "Checking org-level stage templates..."
+echo ""
+
+for ENTRY in "${REQUIRED_TEMPLATES[@]}"; do
+  TMPL="${ENTRY%%:*}"
+  VERSION="${ENTRY##*:}"
+
+  STATUS=$(curl -s -o /dev/null -w "%{http_code}" \
+    "https://app.harness.io/template/api/templates/$TMPL?accountIdentifier=$ACCOUNT_ID_ORIG&orgIdentifier=$ORG_ID&versionLabel=$VERSION" \
+    -H "x-api-key: $PAT")
+
+  if [ "$STATUS" = "200" ]; then
+    printf "  ✓ %s (v%s)\n" "$TMPL" "$VERSION"
+  else
+    printf "  ✗ %s (v%s) — NOT FOUND\n" "$TMPL" "$VERSION"
+    MISSING=$((MISSING + 1))
+  fi
+done
+
+echo ""
+
+if [ $MISSING -gt 0 ]; then
+  echo "ERROR: $MISSING required template(s) missing from org '$ORG_ID'."
+  echo ""
+  echo "These templates must exist at the org level before demo-builder can work."
+  echo "Ask a senior SE or admin to run:"
+  echo ""
+  echo "  ./scripts/publish-templates.sh"
+  echo ""
+  echo "The local source of truth is in .harness/stages/*/template.yaml"
+  exit 1
+fi
+
+echo "All required templates present."

@@ -1,0 +1,13 @@
+infrastructureDefinition:
+  name: ${DEMO_NAMESPACE}
+  identifier: ${INFRA_DEF}
+  orgIdentifier: ${ORG_ID}
+  projectIdentifier: ${PROJECT_ID}
+  environmentRef: ${ENV_REF}
+  deploymentType: Kubernetes
+  type: KubernetesDirect
+  spec:
+    connectorRef: ${K8S_CONNECTOR}
+    namespace: ${DEMO_NAMESPACE}
+    releaseName: release-<+INFRA_KEY_SHORT_ID>
+  allowSimultaneousDeployments: false

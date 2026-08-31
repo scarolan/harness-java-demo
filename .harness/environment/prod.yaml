@@ -1,0 +1,7 @@
+environment:
+  name: prod
+  identifier: prod
+  orgIdentifier: ${ORG_ID}
+  projectIdentifier: ${PROJECT_ID}
+  type: Production
+  tags: {}

@@ -1,0 +1,265 @@
+pipeline:
+  name: Demo Deploy
+  identifier: demo_deploy
+  projectIdentifier: ${PROJECT_ID}
+  orgIdentifier: ${ORG_ID}
+  tags: {}
+  properties:
+    ci:
+      codebase:
+        connectorRef: harness_code
+        repoName: ${REPO_NAME}
+        build: <+input>
+  stages:
+    - stage:
+        name: Build and Test
+        identifier: build_and_test
+        type: CI
+        spec:
+          cloneCodebase: true
+          caching:
+            enabled: true
+            paths:
+              - /root/.cache/go-build
+              - /go/pkg/mod
+          infrastructure:
+            type: KubernetesDirect
+            spec:
+              connectorRef: ${K8S_CONNECTOR}
+              namespace: harness-ci
+              automountServiceAccountToken: true
+              os: Linux
+          execution:
+            steps:
+              - step:
+                  name: Run Tests
+                  identifier: run_tests
+                  type: Run
+                  spec:
+                    connectorRef: docker_hub_public
+                    image: golang:1.23
+                    shell: Sh
+                    command: |
+                      cd app
+                      go test ./...
+                    resources:
+                      limits:
+                        memory: 1Gi
+                        cpu: "1"
+                  timeout: 10m
+              - step:
+                  name: Build and Push
+                  identifier: build_push
+                  type: BuildAndPushDockerRegistry
+                  spec:
+                    connectorRef: ${DOCKER_CONNECTOR}
+                    repo: ${IMAGE_REPO}
+                    tags:
+                      - build-<+pipeline.sequenceId>
+                      - latest
+                    dockerfile: app/Dockerfile
+                    context: app
+                    caching: true
+                    cacheRepo: ${IMAGE_REPO}/cache
+                  timeout: 15m
+              - step:
+                  name: Aqua Trivy Scan
+                  identifier: aqua_trivy_scan
+                  type: Run
+                  spec:
+                    connectorRef: docker_hub_public
+                    image: aquasec/trivy:latest
+                    shell: Sh
+                    command: trivy fs --no-progress .
+                    resources:
+                      limits:
+                        memory: 1Gi
+                        cpu: "1"
+                  timeout: 5m
+
+    - stage:
+        name: Deploy to Dev
+        identifier: deploy_to_dev
+        type: Deployment
+        spec:
+          deploymentType: Kubernetes
+          service:
+            serviceRef: ${SERVICE_REF}
+            serviceInputs:
+              serviceDefinition:
+                type: Kubernetes
+                spec:
+                  artifacts:
+                    primary:
+                      primaryArtifactRef: demo_image
+                      sources:
+                        - identifier: demo_image
+                          type: DockerRegistry
+                          spec:
+                            imagePath: ${IMAGE_PATH}
+                            tag: build-<+pipeline.sequenceId>
+          environment:
+            environmentRef: ${ENV_REF}
+            deployToAll: false
+            infrastructureDefinitions:
+              - identifier: ${INFRA_DEF}
+          execution:
+            steps:
+              - step:
+                  name: Rolling Deployment
+                  identifier: rolling_deploy
+                  type: K8sRollingDeploy
+                  timeout: 10m
+                  spec:
+                    skipDryRun: false
+              - step:
+                  name: Smoke Test
+                  identifier: smoke_test
+                  type: ShellScript
+                  timeout: 5m
+                  spec:
+                    shell: Bash
+                    onDelegate: true
+                    delegateSelectors:
+                      - demo-delegate
+                    source:
+                      type: Inline
+                      spec:
+                        script: |
+                          SVC_URL="http://demo-app.${DEMO_NAMESPACE}.svc.cluster.local"
+                          echo "Waiting for service to be ready..."
+                          for i in $(seq 1 10); do
+                            if curl -sf "$SVC_URL/health" | grep -q '"status":"healthy"'; then
+                              echo "PASS: /health returns healthy"
+                              curl -sf "$SVC_URL/version"
+                              echo ""
+                              echo "Smoke test passed!"
+                              exit 0
+                            fi
+                            echo "  attempt $i/10..."
+                            sleep 3
+                          done
+                          echo "FAIL: service not healthy after 30s"
+                          exit 1
+            rollbackSteps:
+              - step:
+                  name: Rolling Rollback
+                  identifier: rolling_rollback
+                  type: K8sRollingRollback
+                  timeout: 10m
+                  spec: {}
+        tags: {}
+        when:
+          pipelineStatus: Success
+        failureStrategies:
+          - onFailure:
+              errors:
+                - AllErrors
+              action:
+                type: StageRollback
+
+    - stage:
+        name: Approve for Production
+        identifier: approve_prod
+        type: Approval
+        spec:
+          execution:
+            steps:
+              - step:
+                  name: Approval
+                  identifier: approval
+                  type: HarnessApproval
+                  timeout: 1d
+                  spec:
+                    approvalMessage: "Dev deploy and smoke tests passed. Approve promotion to production?"
+                    includePipelineExecutionHistory: true
+                    approvers:
+                      userGroups:
+                        - _project_all_users
+                      minimumCount: 1
+                      disallowPipelineExecutor: false
+                    approverInputs: []
+        tags: {}
+        when:
+          pipelineStatus: Success
+
+    - stage:
+        name: Deploy to Prod
+        identifier: deploy_to_prod
+        type: Deployment
+        spec:
+          deploymentType: Kubernetes
+          service:
+            serviceRef: ${SERVICE_REF}
+            serviceInputs:
+              serviceDefinition:
+                type: Kubernetes
+                spec:
+                  artifacts:
+                    primary:
+                      primaryArtifactRef: demo_image
+                      sources:
+                        - identifier: demo_image
+                          type: DockerRegistry
+                          spec:
+                            imagePath: ${IMAGE_PATH}
+                            tag: build-<+pipeline.sequenceId>
+          environment:
+            environmentRef: prod
+            deployToAll: false
+            infrastructureDefinitions:
+              - identifier: ${INFRA_DEF}_prod
+          execution:
+            steps:
+              - step:
+                  name: Rolling Deployment
+                  identifier: rolling_deploy_prod
+                  type: K8sRollingDeploy
+                  timeout: 10m
+                  spec:
+                    skipDryRun: false
+              - step:
+                  name: Smoke Test
+                  identifier: smoke_test_prod
+                  type: ShellScript
+                  timeout: 5m
+                  spec:
+                    shell: Bash
+                    onDelegate: true
+                    delegateSelectors:
+                      - demo-delegate
+                    source:
+                      type: Inline
+                      spec:
+                        script: |
+                          SVC_URL="http://demo-app.${DEMO_NAMESPACE}-prod.svc.cluster.local"
+                          echo "Waiting for service to be ready..."
+                          for i in $(seq 1 10); do
+                            if curl -sf "$SVC_URL/health" | grep -q '"status":"healthy"'; then
+                              echo "PASS: /health returns healthy"
+                              curl -sf "$SVC_URL/version"
+                              echo ""
+                              echo "Smoke test passed!"
+                              exit 0
+                            fi
+                            echo "  attempt $i/10..."
+                            sleep 3
+                          done
+                          echo "FAIL: service not healthy after 30s"
+                          exit 1
+            rollbackSteps:
+              - step:
+                  name: Rolling Rollback
+                  identifier: rolling_rollback_prod
+                  type: K8sRollingRollback
+                  timeout: 10m
+                  spec: {}
+        tags: {}
+        when:
+          pipelineStatus: Success
+        failureStrategies:
+          - onFailure:
+              errors:
+                - AllErrors
+              action:
+                type: StageRollback

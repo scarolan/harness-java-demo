@@ -1,0 +1,28 @@
+replicaCount: 2
+
+image:
+  # Override with --set image.repository=<your-full-image-path> when deploying
+  # Harness pipeline overrides this via the artifact source
+  repository: demo-app
+  tag: latest
+  pullPolicy: IfNotPresent
+
+service:
+  type: ClusterIP
+  port: 80
+  targetPort: 8080
+
+ingress:
+  enabled: false
+  host: demo-app.local
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 32Mi
+  limits:
+    cpu: 200m
+    memory: 64Mi
+
+env:
+  APP_VERSION: "1.0.0"

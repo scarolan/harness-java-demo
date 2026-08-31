@@ -1,0 +1,29 @@
+template:
+  name: Demo - Approval
+  identifier: demo_approval
+  type: Stage
+  orgIdentifier: sandbox
+  versionLabel: v1
+  description: "Approval gate: pauses pipeline for manual approval before proceeding. Used by demo-builder pipelines."
+  tags:
+    owner: demo-builder
+  spec:
+    type: Approval
+    spec:
+      execution:
+        steps:
+          - step:
+              name: Approval
+              identifier: approval
+              type: HarnessApproval
+              timeout: <+input>
+              spec:
+                approvalMessage: <+input>
+                includePipelineExecutionHistory: true
+                approvers:
+                  userGroups: <+input>
+                  minimumCount: 1
+                  disallowPipelineExecutor: false
+                approverInputs: []
+    when:
+      pipelineStatus: Success

@@ -1,0 +1,30 @@
+trigger:
+  name: On Push to Main
+  identifier: on_push_main
+  projectIdentifier: ${PROJECT_ID}
+  orgIdentifier: ${ORG_ID}
+  pipelineIdentifier: demo_deploy
+  enabled: true
+  source:
+    type: Webhook
+    spec:
+      # For Harness Code repos, the type is "Harness" (not "HarnessCode")
+      type: Harness
+      spec:
+        repoName: ${REPO_NAME}
+        actions:
+          - Push
+        # payloadConditions are REQUIRED for Harness Code triggers to fire
+        payloadConditions:
+          - key: targetBranch
+            operator: Equals
+            value: main
+  inputYaml: |
+    pipeline:
+      properties:
+        ci:
+          codebase:
+            build:
+              type: branch
+              spec:
+                branch: <+trigger.targetBranch>

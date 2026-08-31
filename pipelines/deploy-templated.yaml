@@ -1,0 +1,173 @@
+pipeline:
+  name: Demo Deploy
+  identifier: demo_deploy
+  projectIdentifier: ${PROJECT_ID}
+  orgIdentifier: ${ORG_ID}
+  tags: {}
+  properties:
+    ci:
+      codebase:
+        connectorRef: harness_code
+        repoName: ${REPO_NAME}
+        build: <+input>
+  stages:
+    - stage:
+        name: Build and Test
+        identifier: build_and_test
+        template:
+          templateRef: org.demo_build_and_test
+          versionLabel: v1
+          templateInputs:
+            type: CI
+            spec:
+              infrastructure:
+                type: KubernetesDirect
+                spec:
+                  connectorRef: ${K8S_CONNECTOR}
+              execution:
+                steps:
+                  - step:
+                      identifier: run_tests
+                      type: Run
+                      spec:
+                        connectorRef: docker_hub_public
+                        image: golang:1.23
+                        command: |
+                          cd app
+                          go test ./...
+                  - step:
+                      identifier: build_push
+                      type: BuildAndPushDockerRegistry
+                      spec:
+                        connectorRef: ${DOCKER_CONNECTOR}
+                        repo: ${IMAGE_REPO}
+                        cacheRepo: ${IMAGE_REPO}/cache
+
+    - stage:
+        name: Deploy to Dev
+        identifier: deploy_to_dev
+        template:
+          templateRef: org.demo_deploy_k8s
+          versionLabel: v1
+          templateInputs:
+            type: Deployment
+            spec:
+              service:
+                serviceRef: ${SERVICE_REF}
+                serviceInputs:
+                  serviceDefinition:
+                    type: Kubernetes
+                    spec:
+                      artifacts:
+                        primary:
+                          primaryArtifactRef: demo_image
+                          sources:
+                            - identifier: demo_image
+                              type: DockerRegistry
+                              spec:
+                                imagePath: ${IMAGE_PATH}
+                                tag: build-<+pipeline.sequenceId>
+              environment:
+                environmentRef: ${ENV_REF}
+                infrastructureDefinitions:
+                  - identifier: ${INFRA_DEF}
+              execution:
+                steps:
+                  - step:
+                      identifier: smoke_test
+                      type: ShellScript
+                      spec:
+                        source:
+                          type: Inline
+                          spec:
+                            script: |
+                              SVC_URL="http://demo-app.${DEMO_NAMESPACE}.svc.cluster.local"
+                              echo "Waiting for service to be ready..."
+                              for i in $(seq 1 10); do
+                                if curl -sf "$SVC_URL/health" | grep -q '"status":"healthy"'; then
+                                  echo "PASS: /health returns healthy"
+                                  curl -sf "$SVC_URL/version"
+                                  echo ""
+                                  echo "Smoke test passed!"
+                                  exit 0
+                                fi
+                                echo "  attempt $i/10..."
+                                sleep 3
+                              done
+                              echo "FAIL: service not healthy after 30s"
+                              exit 1
+
+    - stage:
+        name: Approve for Production
+        identifier: approve_prod
+        template:
+          templateRef: org.demo_approval
+          versionLabel: v1
+          templateInputs:
+            type: Approval
+            spec:
+              execution:
+                steps:
+                  - step:
+                      identifier: approval
+                      type: HarnessApproval
+                      timeout: 1d
+                      spec:
+                        approvalMessage: "Dev deploy and smoke tests passed. Approve promotion to production?"
+                        approvers:
+                          userGroups:
+                            - _project_all_users
+
+    - stage:
+        name: Deploy to Prod
+        identifier: deploy_to_prod
+        template:
+          templateRef: org.demo_deploy_k8s
+          versionLabel: v1
+          templateInputs:
+            type: Deployment
+            spec:
+              service:
+                serviceRef: ${SERVICE_REF}
+                serviceInputs:
+                  serviceDefinition:
+                    type: Kubernetes
+                    spec:
+                      artifacts:
+                        primary:
+                          primaryArtifactRef: demo_image
+                          sources:
+                            - identifier: demo_image
+                              type: DockerRegistry
+                              spec:
+                                imagePath: ${IMAGE_PATH}
+                                tag: build-<+pipeline.sequenceId>
+              environment:
+                environmentRef: prod
+                infrastructureDefinitions:
+                  - identifier: ${INFRA_DEF}_prod
+              execution:
+                steps:
+                  - step:
+                      identifier: smoke_test
+                      type: ShellScript
+                      spec:
+                        source:
+                          type: Inline
+                          spec:
+                            script: |
+                              SVC_URL="http://demo-app.${DEMO_NAMESPACE}-prod.svc.cluster.local"
+                              echo "Waiting for service to be ready..."
+                              for i in $(seq 1 10); do
+                                if curl -sf "$SVC_URL/health" | grep -q '"status":"healthy"'; then
+                                  echo "PASS: /health returns healthy"
+                                  curl -sf "$SVC_URL/version"
+                                  echo ""
+                                  echo "Smoke test passed!"
+                                  exit 0
+                                fi
+                                echo "  attempt $i/10..."
+                                sleep 3
+                              done
+                              echo "FAIL: service not healthy after 30s"
+                              exit 1

@@ -1,0 +1,27 @@
+# Teardown manifest — lists all Harness entities created for this demo.
+# scripts/teardown.sh reads this to clean up. Update it as you create entities.
+
+triggers:
+  - on_push_main
+    pipeline: demo_deploy
+
+pipelines:
+  - demo_deploy
+
+infrastructures:
+  - demo_scarolan
+    env: dev
+  - demo_scarolan_prod
+    env: prod
+
+environments:
+  - dev
+  - prod
+
+services:
+  - demo_app
+
+connectors:
+  - harness_code
+  - harness_artifact_registry
+  - docker_hub_public

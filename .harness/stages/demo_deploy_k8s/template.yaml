@@ -1,0 +1,70 @@
+template:
+  name: Demo - Deploy K8s
+  identifier: demo_deploy_k8s
+  type: Stage
+  orgIdentifier: sandbox
+  versionLabel: v1
+  description: "Deployment stage: rolling deploy to a K8s environment with smoke test and rollback. Used by demo-builder pipelines."
+  tags:
+    owner: demo-builder
+  spec:
+    type: Deployment
+    spec:
+      deploymentType: Kubernetes
+      service:
+        serviceRef: <+input>
+        serviceInputs:
+          serviceDefinition:
+            type: Kubernetes
+            spec:
+              artifacts:
+                primary:
+                  primaryArtifactRef: demo_image
+                  sources:
+                    - identifier: demo_image
+                      type: DockerRegistry
+                      spec:
+                        imagePath: <+input>
+                        tag: build-<+pipeline.sequenceId>
+      environment:
+        environmentRef: <+input>
+        deployToAll: false
+        infrastructureDefinitions: <+input>
+      execution:
+        steps:
+          - step:
+              name: Rolling Deployment
+              identifier: rolling_deploy
+              type: K8sRollingDeploy
+              timeout: 10m
+              spec:
+                skipDryRun: false
+          - step:
+              name: Smoke Test
+              identifier: smoke_test
+              type: ShellScript
+              timeout: 5m
+              spec:
+                shell: Bash
+                onDelegate: true
+                delegateSelectors:
+                  - demo-delegate
+                source:
+                  type: Inline
+                  spec:
+                    script: <+input>
+        rollbackSteps:
+          - step:
+              name: Rolling Rollback
+              identifier: rolling_rollback
+              type: K8sRollingRollback
+              timeout: 10m
+              spec: {}
+    when:
+      pipelineStatus: Success
+    failureStrategies:
+      - onFailure:
+          errors:
+            - AllErrors
+          action:
+            type: StageRollback

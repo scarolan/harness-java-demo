@@ -1,0 +1,31 @@
+# Secrets
+.env
+*.pem
+*.key
+
+# OpenTofu
+infra/.terraform/
+infra/.terraform.lock.hcl
+infra/terraform.tfstate*
+infra/*.tfvars
+
+# App build artifacts
+app/bin/
+app/dist/
+app/vendor/
+app/node_modules/
+app/obj/
+app/target/
+app/__pycache__/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Helm
+*.tgz

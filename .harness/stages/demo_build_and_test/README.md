@@ -1,0 +1,27 @@
+# Demo - Build and Test
+
+CI stage that clones the codebase, runs tests, and builds/pushes a container image.
+
+## When to use
+
+Every demo pipeline needs this as its first stage. It produces the container image that subsequent deploy stages consume.
+
+## Template inputs
+
+| Input | Where | Description |
+|-------|-------|-------------|
+| `infrastructure.spec.connectorRef` | CI infra | K8s connector for build pods (usually `k8s_local`) |
+| `run_tests.spec.connectorRef` | Run step | Connector for pulling the test image (`docker_hub_public`) |
+| `run_tests.spec.image` | Run step | Language image for tests (e.g. `golang:1.23`, `node:20`) |
+| `run_tests.spec.command` | Run step | Shell command to run tests |
+| `build_push.spec.connectorRef` | BuildAndPush | Registry connector (`harness_artifact_registry`) |
+| `build_push.spec.repo` | BuildAndPush | Full image repo path (e.g. `pkg.harness.io/acct/org/proj/app`) |
+| `build_push.spec.cacheRepo` | BuildAndPush | Cache repo path (usually `<repo>/cache`) |
+
+## Image tag
+
+Uses `build-<+pipeline.sequenceId>` — always resolves, regardless of trigger type.
+
+## Demo talking point
+
+"Every commit is automatically built, tested, and packaged into a versioned container image. We run an Aqua Trivy filesystem scan right after to catch vulnerabilities early. The build is cached so subsequent runs complete in under 2 minutes."

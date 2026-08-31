@@ -1,0 +1,7 @@
+environment:
+  name: dev
+  identifier: dev
+  orgIdentifier: ${ORG_ID}
+  projectIdentifier: ${PROJECT_ID}
+  type: PreProduction
+  tags: {}

@@ -1,0 +1,12 @@
+identifier: docker_hub_public
+name: docker-hub-public
+orgIdentifier: ${ORG_ID}
+projectIdentifier: ${PROJECT_ID}
+description: "Anonymous Docker Hub connector for pulling public images in CI steps"
+type: DockerRegistry
+spec:
+  dockerRegistryUrl: https://index.docker.io/v2/
+  providerType: DockerHub
+  auth:
+    type: Anonymous
+  executeOnDelegate: false

@@ -1,0 +1,44 @@
+service:
+  name: Demo App
+  identifier: ${SERVICE_REF}
+  orgIdentifier: ${ORG_ID}
+  projectIdentifier: ${PROJECT_ID}
+  serviceDefinition:
+    type: Kubernetes
+    spec:
+      manifests:
+        - manifest:
+            identifier: helm_chart
+            type: HelmChart
+            spec:
+              store:
+                type: HarnessCode
+                spec:
+                  repoName: ${REPO_NAME}
+                  gitFetchType: Branch
+                  folderPath: app/helm/demo-app
+                  branch: main
+              helmVersion: V3
+              skipResourceVersioning: false
+              enableDeclarativeRollback: false
+        - manifest:
+            identifier: values_override
+            type: Values
+            spec:
+              store:
+                type: Inline
+                spec:
+                  content: |
+                    image:
+                      repository: ${IMAGE_REPO}
+                      tag: <+artifact.tag>
+      artifacts:
+        primary:
+          primaryArtifactRef: demo_image
+          sources:
+            - identifier: demo_image
+              spec:
+                connectorRef: ${DOCKER_CONNECTOR}
+                imagePath: ${IMAGE_PATH}
+                tag: <+input>
+              type: DockerRegistry
