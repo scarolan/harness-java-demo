@@ -82,20 +82,21 @@ pipeline:
             steps:
               - parallel:
                   - step:
-                      name: SAST Scan
-                      identifier: sast_scan
-                      type: Semgrep
+                      name: Run Semgrep
+                      identifier: run_semgrep
+                      type: Run
                       spec:
-                        mode: orchestration
-                        config: default
-                        target:
-                          type: repository
-                          detection: auto
-                        advanced:
-                          log:
-                            level: info
-                        settings:
-                          bypass_ssl_check: "true"
+                        connectorRef: docker_hub_public
+                        image: semgrep/semgrep:latest
+                        shell: Sh
+                        command: |
+                          mkdir -p /tmp/pypath
+                          cat > /tmp/pypath/sitecustomize.py << 'PYEOF'
+                          import ssl
+                          ssl._create_default_https_context = ssl._create_unverified_context
+                          PYEOF
+                          export PYTHONPATH="/tmp/pypath:$PYTHONPATH"
+                          semgrep scan --config auto --sarif --output /harness/semgrep.sarif /harness || true
                   - step:
                       name: Container Image Scan
                       identifier: container_image_scan
@@ -122,6 +123,21 @@ pipeline:
                         settings:
                           tool_args: "--insecure --db-repository ghcr.io/aquasecurity/trivy-db --java-db-repository ghcr.io/aquasecurity/trivy-java-db"
                           bypass_ssl_check: "true"
+              - step:
+                  name: SAST Scan
+                  identifier: sast_scan
+                  type: Semgrep
+                  spec:
+                    mode: ingestion
+                    config: default
+                    target:
+                      type: repository
+                      detection: auto
+                    ingestion:
+                      file: /harness/semgrep.sarif
+                    advanced:
+                      log:
+                        level: info
 
     - stage:
         name: Deploy to Dev
