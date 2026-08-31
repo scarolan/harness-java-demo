@@ -42,6 +42,11 @@ pipeline:
                         connectorRef: ${DOCKER_CONNECTOR}
                         repo: ${IMAGE_REPO}
                         cacheRepo: ${IMAGE_REPO}/cache
+                  - step:
+                      identifier: aqua_trivy_scan
+                      type: Run
+                      spec:
+                        connectorRef: docker_hub_public
 
     - stage:
         name: Deploy to Dev

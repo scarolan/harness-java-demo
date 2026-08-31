@@ -9,9 +9,9 @@ pipelines:
   - demo_deploy
 
 infrastructures:
-  - demo_scarolan
+  - rancher_desktop_seanc
     env: dev
-  - demo_scarolan_prod
+  - rancher_desktop_seanc_prod
     env: prod
 
 environments:
