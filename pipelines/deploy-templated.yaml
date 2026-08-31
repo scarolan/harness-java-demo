@@ -99,6 +99,10 @@ pipeline:
                       tag: build-<+pipeline.sequenceId>
                       access_id: <+pipeline.triggeredBy.email>
                       access_token: <+secrets.getValue("harness_code_pat")>
+                    resources:
+                      limits:
+                        memory: 2Gi
+                        cpu: "1"
                     settings:
                       tool_args: "--insecure --db-repository ghcr.io/aquasecurity/trivy-db --java-db-repository ghcr.io/aquasecurity/trivy-java-db"
                       bypass_ssl_check: "true"
