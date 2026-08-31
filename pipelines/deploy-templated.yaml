@@ -94,6 +94,8 @@ pipeline:
                         advanced:
                           log:
                             level: info
+                        settings:
+                          bypass_ssl_check: "true"
                   - step:
                       name: Container Image Scan
                       identifier: container_image_scan
