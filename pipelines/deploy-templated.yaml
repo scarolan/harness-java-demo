@@ -70,7 +70,7 @@ pipeline:
         identifier: security_scan
         type: SecurityTests
         spec:
-          cloneCodebase: false
+          cloneCodebase: true
           infrastructure:
             type: KubernetesDirect
             spec:
