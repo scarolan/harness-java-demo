@@ -70,7 +70,7 @@ pipeline:
                     connectorRef: docker_hub_public
                     image: aquasec/trivy:latest
                     shell: Sh
-                    command: trivy fs --no-progress .
+                    command: trivy fs --no-progress --insecure --db-repository ghcr.io/aquasecurity/trivy-db --java-db-repository ghcr.io/aquasecurity/trivy-java-db .
                     resources:
                       limits:
                         memory: 1Gi
