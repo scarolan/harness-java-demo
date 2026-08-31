@@ -1,0 +1,79 @@
+rules:
+  - id: java-hostname-info-disclosure
+    patterns:
+      - pattern: InetAddress.getLocalHost().getHostName()
+    message: >-
+      Exposing the server hostname via InetAddress.getLocalHost() can
+      leak infrastructure details to attackers. Consider returning a
+      sanitized or generic identifier instead.
+    languages: [java]
+    severity: WARNING
+    metadata:
+      category: security
+      cwe: "CWE-200: Exposure of Sensitive Information"
+      owasp: A01:2021
+      confidence: MEDIUM
+
+  - id: java-system-property-exposure
+    patterns:
+      - pattern: System.getProperty($PROP)
+      - metavariable-regex:
+          metavariable: $PROP
+          regex: '"(os\\..*|java\\..*|user\\..*)"'
+    message: >-
+      Exposing system properties like OS, Java version, or user info
+      through an API endpoint can help attackers fingerprint the server.
+      Limit exposed properties to only what the application needs.
+    languages: [java]
+    severity: WARNING
+    metadata:
+      category: security
+      cwe: "CWE-200: Exposure of Sensitive Information"
+      owasp: A01:2021
+      confidence: MEDIUM
+
+  - id: java-runtime-memory-exposure
+    pattern: Runtime.getRuntime()
+    message: >-
+      Exposing JVM runtime details (heap size, processor count) through
+      API endpoints can aid attackers in planning resource-exhaustion
+      attacks. Consider restricting this to authenticated admin endpoints.
+    languages: [java]
+    severity: INFO
+    metadata:
+      category: security
+      cwe: "CWE-200: Exposure of Sensitive Information"
+      confidence: LOW
+
+  - id: java-unvalidated-env-port
+    patterns:
+      - pattern: Integer.parseInt(System.getenv(...))
+    message: >-
+      Parsing environment variable to integer without validation. If the
+      environment variable contains a non-numeric value, this throws
+      NumberFormatException. Ensure proper error handling.
+    languages: [java]
+    severity: WARNING
+    metadata:
+      category: security
+      cwe: "CWE-20: Improper Input Validation"
+      confidence: MEDIUM
+
+  - id: java-html-string-concat
+    patterns:
+      - pattern: $S.replace($KEY, $VAL)
+      - metavariable-regex:
+          metavariable: $S
+          regex: ".*HTML.*"
+    message: >-
+      Building HTML responses via string replacement without escaping
+      can lead to cross-site scripting (XSS) if any replaced values
+      contain user-controlled input. Use a template engine with
+      auto-escaping instead.
+    languages: [java]
+    severity: ERROR
+    metadata:
+      category: security
+      cwe: "CWE-79: Cross-site Scripting (XSS)"
+      owasp: A03:2021
+      confidence: MEDIUM

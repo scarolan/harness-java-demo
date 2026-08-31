@@ -71,6 +71,8 @@ pipeline:
         type: SecurityTests
         spec:
           cloneCodebase: true
+          sharedPaths:
+            - /harness
           infrastructure:
             type: KubernetesDirect
             spec:
@@ -90,13 +92,9 @@ pipeline:
                         image: semgrep/semgrep:latest
                         shell: Sh
                         command: |
-                          mkdir -p /tmp/pypath
-                          cat > /tmp/pypath/sitecustomize.py << 'PYEOF'
-                          import ssl
-                          ssl._create_default_https_context = ssl._create_unverified_context
-                          PYEOF
-                          export PYTHONPATH="/tmp/pypath:$PYTHONPATH"
-                          semgrep scan --config auto --sarif --output /harness/semgrep.sarif /harness || true
+                          semgrep scan --config /harness/.semgrep.yml --metrics off --sarif --output /harness/semgrep.sarif /harness/app
+                          echo "SARIF output:"
+                          ls -la /harness/semgrep.sarif
                   - step:
                       name: Container Image Scan
                       identifier: container_image_scan
