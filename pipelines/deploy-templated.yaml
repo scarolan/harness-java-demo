@@ -71,8 +71,6 @@ pipeline:
         type: SecurityTests
         spec:
           cloneCodebase: true
-          sharedPaths:
-            - /harness
           infrastructure:
             type: KubernetesDirect
             spec:
