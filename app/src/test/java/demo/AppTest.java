@@ -42,8 +42,8 @@ class AppTest {
 
         assertEquals(200, response.statusCode());
         assertTrue(response.headers().firstValue("Content-Type").orElse("").contains("text/html"));
-        assertTrue(response.body().contains("<title>Demo App</title>"));
-        assertTrue(response.body().contains("Demo App"));
+        assertTrue(response.body().contains("Java Demo"));
+        assertTrue(response.body().contains("Deployed by Harness"));
     }
 
     @Test

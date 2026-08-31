@@ -6,6 +6,7 @@ import io.javalin.http.staticfiles.Location;
 import java.net.InetAddress;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 
@@ -33,7 +34,20 @@ public class App {
         .get("/version", ctx -> ctx.json(Map.of(
             "version", getVersion(),
             "hostname", getHostname()
-        )));
+        )))
+        .get("/runtime", ctx -> {
+            Runtime rt = Runtime.getRuntime();
+            Map<String, Object> info = new LinkedHashMap<>();
+            info.put("java_version", System.getProperty("java.version"));
+            info.put("jvm", System.getProperty("java.vm.name") + " " + System.getProperty("java.vm.version"));
+            info.put("vendor", System.getProperty("java.vendor"));
+            info.put("os", System.getProperty("os.name") + " " + System.getProperty("os.arch"));
+            info.put("processors", rt.availableProcessors());
+            info.put("heap_used_mb", (rt.totalMemory() - rt.freeMemory()) / (1024 * 1024));
+            info.put("heap_max_mb", rt.maxMemory() / (1024 * 1024));
+            info.put("framework", "Javalin 6.4.0");
+            ctx.json(info);
+        });
     }
 
     public static void main(String[] args) {
@@ -219,7 +233,7 @@ public class App {
 <body>
 <div class="hero"></div>
 <div class="container">
-  <h1>Demo App</h1>
+  <h1>&#9749; Java Demo</h1>
   <p class="subtitle">Deployed by Harness &mdash; version <span class="badge">{{VERSION}}</span></p>
 
   <div class="card">
@@ -241,6 +255,29 @@ public class App {
   </div>
 
   <div class="card">
+    <h2>JVM Runtime</h2>
+    <div class="metrics" id="runtime-metrics">
+      <div class="metric">
+        <div class="value" id="rt-java">--</div>
+        <div class="label">Java</div>
+      </div>
+      <div class="metric">
+        <div class="value" id="rt-heap">--</div>
+        <div class="label">Heap (MB)</div>
+      </div>
+      <div class="metric">
+        <div class="value" id="rt-cpus">--</div>
+        <div class="label">CPUs</div>
+      </div>
+    </div>
+    <div style="margin-top:1rem;display:flex;gap:0.5rem;flex-wrap:wrap">
+      <span class="badge" id="rt-framework">--</span>
+      <span class="badge" id="rt-jvm">--</span>
+      <span class="badge" id="rt-os">--</span>
+    </div>
+  </div>
+
+  <div class="card">
     <h2>API Endpoints</h2>
     <ul class="endpoints">
       <li>
@@ -250,6 +287,10 @@ public class App {
       <li>
         <a href="/version">/version</a>
         <span class="desc">Version + hostname JSON</span>
+      </li>
+      <li>
+        <a href="/runtime">/runtime</a>
+        <span class="desc">JVM runtime info</span>
       </li>
     </ul>
   </div>
@@ -268,6 +309,19 @@ async function updateUptime() {
 }
 updateUptime();
 setInterval(updateUptime, 5000);
+async function loadRuntime() {
+  try {
+    const r = await fetch('/runtime');
+    const d = await r.json();
+    document.getElementById('rt-java').textContent = d.java_version;
+    document.getElementById('rt-heap').textContent = d.heap_used_mb + ' / ' + d.heap_max_mb;
+    document.getElementById('rt-cpus').textContent = d.processors;
+    document.getElementById('rt-framework').textContent = d.framework;
+    document.getElementById('rt-jvm').textContent = d.jvm;
+    document.getElementById('rt-os').textContent = d.os;
+  } catch(e) {}
+}
+loadRuntime();
 </script>
 </body>
 </html>""";
