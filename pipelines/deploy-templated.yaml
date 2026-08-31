@@ -97,6 +97,8 @@ pipeline:
                       name: ${IMAGE_PATH}
                       domain: pkg.harness.io
                       tag: build-<+pipeline.sequenceId>
+                      access_id: <+pipeline.triggeredBy.email>
+                      access_token: <+secrets.getValue("harness_code_pat")>
                     settings:
                       tool_args: "--insecure --db-repository ghcr.io/aquasecurity/trivy-db --java-db-repository ghcr.io/aquasecurity/trivy-java-db"
                       bypass_ssl_check: "true"
