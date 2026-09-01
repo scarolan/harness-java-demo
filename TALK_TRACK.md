@@ -1,124 +1,196 @@
-# Talk track: Java App Deployment with Harness
+# Talk Track: Java App — Security-First CI/CD with Harness
 
-> **Product:** Harness Continuous Integration & Continuous Delivery (CI/CD)
-> **Category:** CI/CD
-> **What we show:** Automated builds of a Java (Maven) application, automated containerization, approvals, and K8s deployments.
-> **One-liner:** "Harness provides a turn-key platform for Java developers to go from commit to production with enterprise-grade guardrails."
+> **Product:** Harness CI/CD + STO + AIDA + Harness Code
+> **Category:** Secure Software Delivery
+> **What we show:** A pipeline that blocks vulnerable code from deploying, AI-assisted remediation, and (optionally) a full build-to-production flow with approval gates.
+> **One-liner:** "Nothing deploys until security signs off — and AI helps your developers fix what it finds."
+
+## Demo Modes
+
+This demo supports two modes depending on the audience and time:
+
+| Mode | Duration | Story | Best for |
+|------|----------|-------|----------|
+| **Security Gate** | 8-10 min | Pipeline blocks on SAST finding, AIDA suggests fix, AI reviews the PR | Security-focused prospects, AppSec teams, compliance conversations |
+| **Full Deployment** | 15-18 min | Security Gate demo + approve the fix, merge, redeploy clean through to production | Platform engineering, full SDLC conversations, "show me everything" |
+
+Both modes use the same pipeline. The difference is whether you stop at the security gate or continue through deployment.
+
+---
 
 ## Who this is for
 
-Java development teams transitioning from legacy CI/CD or manual deployments to Kubernetes. They might be using Jenkins scripts right now, lacking clear approval gates, and finding container/K8s deployments complex to orchestrate securely.
+Teams that want security baked into their pipeline, not bolted on after. They might be running SAST scans that generate reports nobody reads, or catching vulnerabilities in production instead of at build time. They want developers to fix issues before code ships, not after.
 
 ## Pain points we're solving
 
-1. No automation: manual builds and deploys are slow, error-prone, and depend on tribal knowledge
-2. No guardrails: anyone can push straight to production with no review or approval
-3. No visibility: "did the deploy work?" means SSH-ing into the server and checking by hand
-4. Fear of change: teams ship infrequently because every deploy feels risky
+1. **Security is an afterthought**: scans run but don't block anything — findings pile up in dashboards nobody checks
+2. **Slow remediation**: developers find out about vulnerabilities days or weeks after they wrote the code
+3. **No guardrails**: vulnerable code reaches dev, staging, even production because nothing enforces a quality gate
+4. **Manual processes**: someone has to triage findings, file tickets, chase developers — it doesn't scale
 
-## Demo flow (10-12 min live)
+---
+
+## Mode 1: Security Gate (8-10 min)
 
 ### Before the call
 
 Make sure:
-- Pipeline has run at least once (warms the cache, proves it works)
-- The app is deployed and live in the "production" namespace
-- You have the Harness UI open to the pipeline page
+- The XSS vulnerability exists on main (the `indexHtml()` method in App.java has no escaping)
+- No open fix PRs (close/reject any leftover AIDA PRs so the demo is fresh)
+- Pipeline has run at least once so the cache is warm (~2 min runs vs ~5 min cold)
+- Harness Code repo settings are enabled: Secret Scanning, Vulnerability Scanning (block), AI Code Review
 
-### Act 1: Show production (1-2 min)
+### Act 1: The Code and the Pipeline (2 min)
 
-> "Let me show you what we've got running. This is a simple web app deployed to our production environment."
+> "Let me show you what we've built. It's a simple Java web app — the app itself doesn't matter, what matters is what happens when we push code."
 
-- Open the running app in a browser (port-forward or ingress URL)
-- Point out the version number on the page
-- Say: "This is live. Customers are hitting this right now. Let's say we need to make a change."
+- Show the pipeline in the Harness UI: Build and Test → Security Scan → Deploy to Dev → Approval → Deploy to Prod
+- Say: "Five stages. The security scan runs before ANY deployment. If it finds something serious, the pipeline stops dead."
 
-You're establishing the "before" state so the change is visible later.
+### Act 2: The Block (3-4 min)
 
-### Act 2: Make a change, trigger the pipeline (3-4 min)
+> "Let's trigger the pipeline and see what happens."
 
-> "Watch how fast we go from code change to production-ready. I'm going to make a visible change, update the version and the page content, commit it, and Harness takes over."
+- Push a commit (or trigger manually)
+- Watch Build and Test pass (~2 min)
+- **Security Scan fails** — the SAST Scan step catches the XSS vulnerability
+- Deploy to Dev, Approval, and Deploy to Prod are all **skipped**
 
-- Open `app/helm/demo-app/values.yaml` and change the version:
-  ```yaml
-  env:
-    APP_VERSION: "1.1.0"   # was "1.0.0"
-  ```
-- Commit and push:
-  ```
-  git add -A && git commit -m "Bump version to 1.1.0" && git push origin main
-  ```
-- Switch to the Harness UI and show the trigger firing automatically
-- Say: "That push just triggered the pipeline. No one had to click anything. Let's watch it work."
+> "See that? The build succeeded. Tests passed. But the security scanner found a High severity cross-site scripting vulnerability, and the pipeline refused to go further. Nothing deployed. Not to dev, not to staging, not to prod. The code is blocked right here."
 
-The point: code push triggers the pipeline. No manual steps, no deploy scripts.
+- Click into the **Vulnerabilities tab** on the execution
+- Show the finding: `java-html-string-concat`, High severity, CWE-79
+- Click into it — show the code snippet, the file, the line number, the CWE reference
 
-### Act 3: Watch it flow (4-5 min)
+> "This isn't a report that sits in a dashboard. This is an enforced gate. The developer can't ignore it — the pipeline won't let them."
 
-> "Here's what's happening: it's running our tests, building a container image, and deploying to our dev environment first, not production."
+### Act 3: AI-Assisted Remediation (3-4 min)
 
-Walk through each stage as it executes:
+> "Now here's where it gets interesting. The developer doesn't have to figure out the fix alone."
 
-1. **Build and Test** - "First, it runs our test suite and builds the image. We also run an Aqua Trivy security scan right after the build. If tests fail, nothing deploys. That's your first safety net."
-2. **Deploy to Dev** - "Tests passed, so it deploys to dev automatically. Then it runs a smoke test, hits the health endpoint to confirm the app is actually working, not just deployed."
-3. **Approval Gate** - "Now it stops. This is the human-in-the-loop moment. The pipeline is saying: dev looks good, do you want to promote to production?"
+- Click the **Remediation** tab on the finding
+- Show AIDA's suggested fix
+- Click **"Create Pull Request"**
+- Show the PR created on Harness Code (authored by "STO")
 
-- Show the approval UI (who can approve, the history, the context)
-- Say: "This is governance. No one can skip this step, it's enforced by policy. Even if someone edits the pipeline to remove it, the platform rejects it at runtime."
-- (Optional) Mention the OPA policy: "That's not just a UI checkbox. There's an actual Rego policy enforcing this. Compliance teams love it."
+> "AIDA analyzed the vulnerability and generated a fix. One click creates a pull request. The developer reviews it, improves it if needed, and merges."
 
-The selling point: automated where it should be, human where it matters. The customer decides where to draw the line.
+- Show the **AI Code Review** comments on the PR (Claude reviewing the AIDA-generated code)
 
-### Act 4: Approve and deploy to prod (2-3 min)
+> "And here's the second layer — an AI code reviewer automatically evaluates the fix. In this case it caught a missing import that the auto-fix missed. Multiple AI layers providing defense in depth."
 
-> "Let's check dev first. Does it look right?"
+**Note for the SE:** AIDA's code quality varies — it may suggest fixes with missing imports or suboptimal patterns. That's fine for the demo. Position it as "a starting point that gets the developer 80% there" and highlight the AI Code Review as the quality gate. For real remediation work, developers would use their IDE or Claude Code to generate production-quality fixes.
 
-- Port-forward to the dev namespace and show the change is live there
-- Say: "Looks good. Same image that passed tests, same image we'll promote. Let's approve."
-- Click Approve in the Harness UI
-- Watch Deploy to Prod execute (rolling deploy + smoke test)
-- Refresh the production app and show the change is live
+### Close (1 min)
 
-Same artifact flows from test to dev to prod. No rebuilds, no drift.
+> "So what just happened: a developer pushed code, the pipeline caught a security vulnerability before anything deployed, AI suggested a fix and opened a PR, and another AI reviewed it. The developer's job is to review and merge — not to discover, triage, and research the vulnerability."
+
+Tie back to their pain:
+- "No more security findings that pile up for weeks"
+- "No more vulnerable code reaching production"
+- "The pipeline enforces the gate — it's not optional"
+
+---
+
+## Mode 2: Full Deployment (15-18 min)
+
+Run Mode 1 first (Acts 1-3). Then continue:
+
+### Setup for Mode 2
+
+To show a clean deployment, you need code on main that passes the SAST scan. Two options:
+
+**Option A — Live merge (more dramatic, takes longer):**
+- Review the AIDA PR, fix any issues, merge it
+- The trigger fires a new pipeline run automatically
+- This run passes the SAST scan and proceeds to deploy
+
+**Option B — Pre-staged branch (faster, more reliable):**
+- Have a `demo/clean` branch ready with the XSS fix already applied
+- Run the pipeline against that branch
+- It passes SAST and deploys through to approval
+
+### Act 4: Clean Build Deploys (3-4 min)
+
+> "Now the developer merged the fix. Let's see what happens when the code is clean."
+
+- Show the new pipeline run passing Security Scan
+- Watch Deploy to Dev succeed
+- Show the smoke test passing
+
+> "Clean code, clean scan, automatic deployment to dev. The smoke test hits the health endpoint to confirm the app is actually running, not just deployed."
+
+### Act 5: Approval Gate (2-3 min)
+
+> "Now the pipeline pauses. This is the human-in-the-loop moment."
+
+- Show the Approval stage waiting
+- Show who can approve, the approval history
+
+> "This is governance. No one can skip this step — it's enforced by OPA policy. Even if someone edits the pipeline YAML to remove the approval, the platform rejects the execution at runtime."
+
+- Approve
+- Watch Deploy to Prod execute
+
+### Act 6: Production (2-3 min)
+
+> "Same container image that passed tests, passed the security scan, passed the smoke test in dev — that's what just went to production. No rebuilds, no drift."
+
+- Show the app running in production
+- Point out the version number matching
 
 ### Close (1-2 min)
 
-> "So what just happened: I made a one-line code change, pushed it, and within minutes it was tested, deployed to dev, verified, approved by a human, and promoted to production. Every step is visible and auditable. If anything goes wrong, it rolls back automatically."
+> "From code push to production: automated builds, security scanning that actually blocks, AI-assisted remediation, human approval where it matters, and verified deployments. Every step is visible, auditable, and enforced."
 
-Tie back to their pain:
-- "No more SSH deploys. No more 'it worked on my machine.'"
-- "This is governed autonomy in its simplest form. It runs on its own where it's safe, pauses for a human where the risk is higher. You decide where those lines are."
-- "Same agent adds security scanning, infra deployments, database changes as you grow."
+---
 
 ## Objection handling
 
 | Objection | Response |
 |-----------|----------|
-| "We're too small for CI/CD" | "This pipeline took 10 minutes to set up. You're the perfect size to start now. Harder to retrofit later." |
-| "We already have Jenkins/GitHub Actions" | "Great. Harness isn't replacing what works. It's adding the deployment side: environments, approvals, rollbacks, governance. Most CI tools stop at 'build succeeded.'" |
-| "What about our existing infrastructure?" | "Harness connects to whatever you have: EKS, GKE, VMs, bare metal. The delegate runs in your network and talks to your clusters. Nothing changes about where you deploy." |
-| "Seems like overkill" | "What you saw is the simplest setup: build, test, deploy. No feature flags, no canary, no multi-cloud. Start simple, grow from there." |
-| "How long to get this running for real?" | "For a single service? A day. The pipeline YAML is portable. Adapt it to your app, connect your cluster, done." |
+| "We already scan but findings just pile up" | "That's the difference between scanning and enforcing. A scan that doesn't block is just a report. This pipeline won't deploy until the code is clean." |
+| "Our developers will hate being blocked" | "They hate finding out about vulnerabilities in production more. The fix is right there — AI suggests it, they review and merge. Shift left means fix early when it's cheap, not fix later when it's an incident." |
+| "We use GitHub/GitLab, not Harness Code" | "AIDA's PR creation works with GitHub, GitLab, and Bitbucket too. The security scanning and enforcement work with any git provider." |
+| "Is the AI fix any good?" | "It's a starting point — gets developers 80% there. The AI code reviewer catches issues the auto-fix misses. For complex fixes, developers use their IDE. The value is speed: finding + suggested fix + PR in seconds, not hours of triage." |
+| "We already have Jenkins/GitHub Actions" | "Great for builds. Harness adds the deployment side: environments, approvals, rollbacks, governance, and now security enforcement. Most CI tools stop at 'build succeeded.'" |
+| "What about false positives blocking the pipeline?" | "You can set exemptions for specific findings — an approved false positive won't block future runs. The exemption workflow has its own approval process so it's auditable." |
 
 ## Landmines
 
-- Don't mention pricing unless asked. Focus on value first.
-- Don't show account-level settings or admin config. Keep it developer-focused.
-- Don't deep-dive on OPA/Rego syntax unless the audience is platform engineering.
-- If the build is slow (cold cache), narrate what's happening. Don't sit in silence.
-- Don't compare to specific competitors by name unless they bring it up.
+- Don't deep-dive on which AI model AIDA uses — the answer is "we leverage multiple providers" and you can't override it
+- Don't promise AIDA auto-fix via API or MCP — it's UI-only as of now
+- If AIDA's suggested fix has obvious errors (missing imports, etc.), lean into it: "This is why we have the AI code reviewer as a second layer"
+- Don't sit in silence during the build — narrate what's happening
+- Don't compare to specific competitors by name unless they bring it up
+- Don't show account-level settings or admin config
 
 ## Customize for the prospect
 
 Before the demo, ask:
-- What language/framework is your main app? (swap the starter if needed)
+- What language/framework is your main app? (the SAST rules can be customized)
 - Where do you deploy today? (cloud k8s, VMs, serverless?)
-- Who approves production changes today? (maps to the approval gate)
+- Do you have security scanning today? Does it block deployments? (anchor the "enforcement" message)
+- Who's responsible for fixing vulnerabilities? (maps to the remediation story)
 - What's your biggest deployment fear? (anchor the close to this)
+
+## Making the demo repeatable
+
+**Key principle:** The XSS vulnerability must stay on main. Never merge AIDA fix PRs into main.
+
+After each demo:
+1. Close/reject any open AIDA PRs
+2. Delete the fix branches AIDA created
+3. Verify the vulnerability still exists: `grep -n "getVersion\|getHostname" app/src/main/java/demo/App.java` — should show raw `.replace()` without `escapeHtml()`
+4. The pipeline trigger may have fired from the demo — that's fine, it'll fail at SAST as expected
+
+For Mode 2 full deployment demos, use a pre-staged `demo/clean` branch or merge-then-revert workflow.
 
 ## Follow-up
 
-- [ ] Send a 2-minute Loom recording of the pipeline running (they can share internally)
-- [ ] Share a link to the Harness free tier ("try it with your own app")
-- [ ] Offer a hands-on session: "I'll help you set this up for your actual service in 30 minutes"
-- [ ] If enterprise: schedule a deeper dive on governance, RBAC, and audit trails
+- [ ] Send a screenshot of the pipeline blocked at Security Scan (the red stage is visual gold)
+- [ ] Share a link to the Harness free tier
+- [ ] Offer a hands-on session: "I'll help you set this up for your actual repo in 30 minutes"
+- [ ] If security-focused: schedule a deeper dive on STO scanner integrations, exemption workflows, and OPA policies
+- [ ] If enterprise: add governance, RBAC, audit trails, and compliance reporting to the follow-up
