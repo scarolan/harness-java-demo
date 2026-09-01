@@ -7,7 +7,6 @@ pipeline:
   properties:
     ci:
       codebase:
-        connectorRef: harness_code
         repoName: ${REPO_NAME}
         build: <+input>
   stages:
