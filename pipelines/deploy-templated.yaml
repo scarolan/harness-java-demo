@@ -61,6 +61,7 @@ pipeline:
                   - step:
                       identifier: build_push
                       type: BuildAndPushDockerRegistry
+                      timeout: 25m
                       spec:
                         connectorRef: ${DOCKER_CONNECTOR}
                         repo: ${IMAGE_REPO}
