@@ -15,7 +15,10 @@ spec:
         username: harness
         usernameRef: null
         tokenRef: harness_code_pat
-  apiAccess: null
+  apiAccess:
+    type: Token
+    spec:
+      tokenRef: harness_code_pat
   delegateSelectors:
     - demo-delegate
   executeOnDelegate: true
