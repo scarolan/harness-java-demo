@@ -24,11 +24,6 @@ pipeline:
                 type: KubernetesDirect
                 spec:
                   connectorRef: ${K8S_CONNECTOR}
-                  volumes:
-                    - mountPath: /root/.m2
-                      type: PersistentVolumeClaim
-                      spec:
-                        claimName: maven-cache
               execution:
                 steps:
                   - step:
@@ -53,8 +48,7 @@ pipeline:
                           </settings>
                           SETTINGS
                           cd app
-                          mvn dependency:go-offline -B -s /root/.m2/settings.xml
-                          mvn test -s /root/.m2/settings.xml
+                          mvn test -B -s /root/.m2/settings.xml
                           mv pom.xml pom.xml.bak
                   - step:
                       identifier: build_push
