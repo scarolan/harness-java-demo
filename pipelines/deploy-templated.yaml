@@ -48,8 +48,7 @@ pipeline:
                           </settings>
                           SETTINGS
                           cd app
-                          mvn test -B -s /root/.m2/settings.xml
-                          mv pom.xml pom.xml.bak
+                          mvn package -B -s /root/.m2/settings.xml
                   - step:
                       identifier: build_push
                       type: BuildAndPushDockerRegistry
