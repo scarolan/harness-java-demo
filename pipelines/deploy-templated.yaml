@@ -20,8 +20,6 @@ pipeline:
           templateInputs:
             type: CI
             spec:
-              sharedPaths:
-                - /root/.m2
               infrastructure:
                 type: KubernetesDirect
                 spec:
