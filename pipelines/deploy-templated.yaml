@@ -106,6 +106,7 @@ pipeline:
                     advanced:
                       log:
                         level: info
+                    fail_on_severity: high
 
     - stage:
         name: Deploy to Dev
