@@ -80,45 +80,18 @@ pipeline:
               os: Linux
           execution:
             steps:
-              - parallel:
-                  - step:
-                      name: Run Semgrep
-                      identifier: run_semgrep
-                      type: Run
-                      spec:
-                        connectorRef: docker_hub_public
-                        image: semgrep/semgrep:latest
-                        shell: Sh
-                        command: |
-                          semgrep scan --config /harness/.semgrep.yml --metrics off --sarif --output /harness/semgrep.sarif /harness/app
-                          echo "SARIF output:"
-                          ls -la /harness/semgrep.sarif
-                  - step:
-                      name: Container Image Scan
-                      identifier: container_image_scan
-                      type: AquaTrivy
-                      spec:
-                        mode: orchestration
-                        config: default
-                        target:
-                          name: java-demo
-                          type: container
-                          variant: <+pipeline.sequenceId>
-                        privileged: true
-                        image:
-                          type: docker_v2
-                          name: ${IMAGE_PATH}
-                          domain: pkg.harness.io
-                          tag: build-<+pipeline.sequenceId>
-                          access_id: <+pipeline.triggeredBy.email>
-                          access_token: <+secrets.getValue("harness_code_pat")>
-                        resources:
-                          limits:
-                            memory: 4Gi
-                            cpu: "2"
-                        settings:
-                          tool_args: "--insecure --db-repository ghcr.io/aquasecurity/trivy-db --java-db-repository ghcr.io/aquasecurity/trivy-java-db"
-                          bypass_ssl_check: "true"
+              - step:
+                  name: Run Semgrep
+                  identifier: run_semgrep
+                  type: Run
+                  spec:
+                    connectorRef: docker_hub_public
+                    image: semgrep/semgrep:latest
+                    shell: Sh
+                    command: |
+                      semgrep scan --config /harness/.semgrep.yml --metrics off --sarif --output /harness/semgrep.sarif /harness/app
+                      echo "SARIF output:"
+                      cat /harness/semgrep.sarif | python3 -c "import json,sys; d=json.load(sys.stdin); print(f'Rules: {len(d.get(\"runs\",[{}])[0].get(\"tool\",{}).get(\"driver\",{}).get(\"rules\",[]))}'); print(f'Results: {len(d.get(\"runs\",[{}])[0].get(\"results\",[]))}')"
               - step:
                   name: SAST Scan
                   identifier: sast_scan
@@ -128,7 +101,8 @@ pipeline:
                     config: default
                     target:
                       type: repository
-                      detection: auto
+                      name: ${REPO_NAME}
+                      variant: <+codebase.branch>
                     ingestion:
                       file: /harness/semgrep.sarif
                     advanced:

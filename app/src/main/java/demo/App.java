@@ -99,17 +99,8 @@ public class App {
 
     public static String indexHtml() {
         return INDEX_HTML
-            .replace("{{VERSION}}", escapeHtml(getVersion()))
-            .replace("{{HOSTNAME}}", escapeHtml(getHostname()));
-    }
-
-    static String escapeHtml(String input) {
-        if (input == null) return "";
-        return input.replace("&", "&amp;")
-                    .replace("<", "&lt;")
-                    .replace(">", "&gt;")
-                    .replace("\"", "&quot;")
-                    .replace("'", "&#39;");
+            .replace("{{VERSION}}", getVersion())
+            .replace("{{HOSTNAME}}", getHostname());
     }
 
     private static final String INDEX_HTML = """
