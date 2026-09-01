@@ -26,11 +26,17 @@ pipeline:
                 type: KubernetesDirect
                 spec:
                   connectorRef: ${K8S_CONNECTOR}
+                  volumes:
+                    - mountPath: /root/.m2
+                      type: PersistentVolumeClaim
+                      spec:
+                        claimName: maven-cache
               execution:
                 steps:
                   - step:
                       identifier: run_tests
                       type: Run
+                      timeout: 20m
                       spec:
                         connectorRef: docker_hub_public
                         image: maven:3.9-eclipse-temurin-21
