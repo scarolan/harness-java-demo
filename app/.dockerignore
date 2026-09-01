@@ -2,4 +2,3 @@
 .git
 .gitignore
 helm/
-target/
