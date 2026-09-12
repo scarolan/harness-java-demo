@@ -30,7 +30,7 @@ pipeline:
                       type: Run
                       timeout: 20m
                       spec:
-                        connectorRef: docker_hub_public
+                        connectorRef: org.dockerhub_public
                         image: maven:3.9-eclipse-temurin-21
                         command: |
                           mkdir -p /root/.m2
@@ -60,7 +60,7 @@ pipeline:
                       identifier: aqua_trivy_scan
                       type: Run
                       spec:
-                        connectorRef: docker_hub_public
+                        connectorRef: org.dockerhub_public
 
     - stage:
         name: Security Scan
@@ -82,7 +82,7 @@ pipeline:
                   identifier: run_semgrep
                   type: Run
                   spec:
-                    connectorRef: docker_hub_public
+                    connectorRef: org.dockerhub_public
                     image: semgrep/semgrep:latest
                     shell: Sh
                     command: |

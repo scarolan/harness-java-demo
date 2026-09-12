@@ -36,7 +36,7 @@ pipeline:
                   identifier: run_tests
                   type: Run
                   spec:
-                    connectorRef: docker_hub_public
+                    connectorRef: org.dockerhub_public
                     image: golang:1.23
                     shell: Sh
                     command: |
@@ -67,7 +67,7 @@ pipeline:
                   identifier: aqua_trivy_scan
                   type: Run
                   spec:
-                    connectorRef: docker_hub_public
+                    connectorRef: org.dockerhub_public
                     image: aquasec/trivy:latest
                     shell: Sh
                     command: trivy fs --no-progress --insecure --db-repository ghcr.io/aquasecurity/trivy-db --java-db-repository ghcr.io/aquasecurity/trivy-java-db .
