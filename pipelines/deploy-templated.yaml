@@ -7,7 +7,7 @@ pipeline:
   properties:
     ci:
       codebase:
-        repoName: ${REPO_NAME}
+        repoName: harness_java_demo
         build: <+input>
   stages:
     - stage:
@@ -98,7 +98,7 @@ pipeline:
                     config: default
                     target:
                       type: repository
-                      name: ${REPO_NAME}
+                      name: harness_java_demo
                       variant: <+codebase.branch>
                     ingestion:
                       file: /harness/semgrep.sarif
