@@ -12,8 +12,8 @@ The SE running this demo has:
 
 - **Local Kubernetes** — Rancher Desktop (k3s) is the default. A Harness delegate is running in the cluster.
 - **Harness CLI** (`harness`) — authenticated and ready to use.
-- **Harness SaaS** (app.harness.io) — pipelines, connectors, secrets managed there.
-- **Harness Code** (git.harness.io) — this is where ALL git repos live. NOT GitHub, NOT GitLab. The demo repo you are working in is hosted on Harness Code. Pipelines clone from Harness Code. Triggers watch Harness Code repos.
+- **Harness SaaS** (sean-carolan-prod6.harness.io) — pipelines, connectors, secrets managed there.
+- **Harness Code** (gitprod6.harness.io) — this is where ALL git repos live. NOT GitHub, NOT GitLab. The demo repo you are working in is hosted on Harness Code. Pipelines clone from Harness Code. Triggers watch Harness Code repos.
 - **Cloud access** (AWS, GCP, Azure) — available if the demo requires cloud resources. Always use OpenTofu for provisioning.
 - **Container tooling** — Rancher Desktop provides `docker` (via moby) and `nerdctl`. Docker Desktop is NOT installed and should not be suggested.
 - **kubectl** — configured to talk to the local cluster.
@@ -22,9 +22,9 @@ The SE running this demo has:
 
 **Default container registry is the Harness Artifact Registry.** Use it to store container images built by the pipeline. Do not default to Docker Hub, ECR, GCR, or any external registry unless the user explicitly asks for one.
 
-**MANDATORY: All container image paths MUST be lowercase.** The Harness account ID contains uppercase characters (e.g. `EeRjnXTnS4GrLG5VNNJZUw`) but Docker/OCI spec **rejects** uppercase in repository paths. You MUST lowercase the account ID when constructing image paths: `pkg.harness.io/eerjnxtns4grlg5vnnjzuw/org/project/image`. The `setup.sh` script does this automatically — if you're writing .env manually, lowercase it yourself. Failure to do this will cause Kaniko to reject the push with "repository name must be lowercase".
+**MANDATORY: All container image paths MUST be lowercase.** The Harness account ID contains uppercase characters (e.g. `ODdmZjEwZmYtMDY4NC00OD`) but Docker/OCI spec **rejects** uppercase in repository paths. You MUST lowercase the account ID when constructing image paths: `pkg.harness.io/oddmzjewzmytmdy4nc00od/org/project/image`. The `setup.sh` script does this automatically — if you're writing .env manually, lowercase it yourself. Failure to do this will cause Kaniko to reject the push with "repository name must be lowercase".
 
-**Two account ID variables exist in .env:** `ACCOUNT_ID` (lowercase, for image paths) and `ACCOUNT_ID_ORIG` (original case, for git.harness.io URLs). The git server is case-sensitive — using the lowercase version in connector URLs will cause clone failures ("repository not found"). The container registry requires lowercase. Use the right one for each context.
+**Two account ID variables exist in .env:** `ACCOUNT_ID` (lowercase, for image paths) and `ACCOUNT_ID_ORIG` (original case, for gitprod6.harness.io URLs). The git server is case-sensitive — using the lowercase version in connector URLs will cause clone failures ("repository not found"). The container registry requires lowercase. Use the right one for each context.
 
 ## Scope rules — PROJECT LEVEL ONLY
 
@@ -115,7 +115,7 @@ The demo is NOT done until the pipeline is running in Harness and you can show i
    - The `harness_code_pat` secret is valid and at project scope
    
    Then execute at least once and confirm it passes through to the approval gate. The pipeline has 4 stages: Build and Test → Deploy to Dev (with smoke test) → Approve for Production → Deploy to Prod. **The pipeline will PAUSE at the approval gate — this is expected. A successful run means stages 1-2 pass and the pipeline is waiting for approval.** Do NOT try to auto-approve. The SE will approve manually during the live demo to show "human in the loop" governance. **Note: first run takes 8-10 minutes due to kaniko cold cache. Second run is much faster (~2-3 min). Always run once before a live demo to warm the cache.**
-8. **Verify in the UI** — open app.harness.io, navigate to the project, and confirm:
+8. **Verify in the UI** — open sean-carolan-prod6.harness.io, navigate to the project, and confirm:
    - The pipeline is visible under Pipelines
    - There is at least one successful execution
    - The trigger is configured (push a commit and watch it fire)
@@ -171,27 +171,27 @@ harness create --help
 harness create <resource> --help
 
 # CORRECT syntax — positional id + --org/--project:
-harness create repo my-demo --org sandbox --project my_project
-harness create secret my-secret --org sandbox --project my_project
-harness create connector my-conn --org sandbox --project my_project
-harness create service my-svc --org sandbox --project my_project
-harness create environment my-env --org sandbox --project my_project
-harness create pipeline my-pipe --org sandbox --project my_project
+harness create repo my-demo --org acme_corp --project my_project
+harness create secret my-secret --org acme_corp --project my_project
+harness create connector my-conn --org acme_corp --project my_project
+harness create service my-svc --org acme_corp --project my_project
+harness create environment my-env --org acme_corp --project my_project
+harness create pipeline my-pipe --org acme_corp --project my_project
 
 # WRONG — do NOT use --set:
 # harness create repo my-demo --set identifier=my-demo   ← THIS DOES NOT WORK
 
 # List/get resources
-harness list connector --org sandbox --project my_project
-harness list pipeline --org sandbox --project my_project
-harness get pipeline demo_deploy --org sandbox --project my_project
+harness list connector --org acme_corp --project my_project
+harness list pipeline --org acme_corp --project my_project
+harness get pipeline demo_deploy --org acme_corp --project my_project
 
 # Delete resources (use --force to skip confirmation)
-harness delete pipeline demo_deploy --org sandbox --project my_project --force
-harness delete service demo_app --org sandbox --project my_project --force
+harness delete pipeline demo_deploy --org acme_corp --project my_project --force
+harness delete service demo_app --org acme_corp --project my_project --force
 ```
 
-**Important:** The CLI is the fastest way to create Harness entities. If a command isn't obvious, use `harness <command> --help` to discover the syntax. The Harness UI at app.harness.io is the fallback for anything the CLI can't do — but prefer CLI so the setup is scriptable and reproducible.
+**Important:** The CLI is the fastest way to create Harness entities. If a command isn't obvious, use `harness <command> --help` to discover the syntax. The Harness UI at sean-carolan-prod6.harness.io is the fallback for anything the CLI can't do — but prefer CLI so the setup is scriptable and reproducible.
 
 ## Harness platform gotchas
 
@@ -219,9 +219,9 @@ These are things that will bite you if you don't know about them:
 - **Ignore the `dockerhub` connector.** You may see a pre-existing `dockerhub` connector when listing connectors. It is NOT for this demo. Do not use it, do not reference it, do not mention it in your plan. Create and use the `harness_artifact_registry` connector from the template in `.harness/connectors/`. The ONLY container registry for this demo is Harness Artifact Registry.
 - **Connector YAML format for the CLI is FLAT (no `connector:` wrapper).** The CLI expects the top-level fields directly (`identifier`, `name`, `type`, `spec`...). Do NOT wrap in `connector:`. The templates in `.harness/connectors/` are already in the correct flat format — just run `envsubst` and pipe to `harness create connector -f -`. Infrastructure definitions DO use the `infrastructureDefinition:` wrapper — the template in `.harness/infrastructure/` has the correct format.
 - **Connector YAML MUST include `orgIdentifier` and `projectIdentifier` in the body.** The `--org`/`--project` CLI flags alone are not enough — the connector may silently be created at account level without these fields in the YAML itself. The templates already include `${ORG_ID}` and `${PROJECT_ID}` fields for this reason.
-- **Harness Code connector must use `type: Github`**, not `type: Harness` or `type: Git`. Point it at `https://git.harness.io/ACCOUNT_ID/ORG_ID/PROJECT_ID` with `executeOnDelegate: true`, `delegateSelectors: [demo-delegate]`, and `ignoreTestConnection: true`. The test connection always fails (GitHub API endpoints don't exist on git.harness.io) but actual git operations work fine. The `type: Harness` connector type is internal and cannot be created via CLI. The template in `.harness/connectors/harness-code.yaml` has the correct working format.
+- **Harness Code connector must use `type: Github`**, not `type: Harness` or `type: Git`. Point it at `https://gitprod6.harness.io/ACCOUNT_ID/ORG_ID/PROJECT_ID` with `executeOnDelegate: true`, `delegateSelectors: [acme-delegate]`, and `ignoreTestConnection: true`. The test connection always fails (GitHub API endpoints don't exist on gitprod6.harness.io) but actual git operations work fine. The `type: Harness` connector type is internal and cannot be created via CLI. The template in `.harness/connectors/harness-code.yaml` has the correct working format.
 - **A `harness_code_pat` secret already exists** in the project. You do NOT need to create a PAT secret for the Harness Code connector — just reference `tokenRef: harness_code_pat` in the connector spec. The same PAT works for both Harness Code and Harness Artifact Registry.
-- **Harness Artifact Registry paths MUST use a lowercase account ID.** Docker/OCI spec rejects uppercase in repo paths. The account ID (e.g. `EeRjnXTnS4GrLG5VNNJZUw`) must be lowercased in the image path: `pkg.harness.io/eerjnxtns4grlg5vnnjzuw/org/project/image`. The `setup.sh` script handles this automatically. If you see "repository name must be lowercase" errors, this is why — lowercase the account ID.
+- **Harness Artifact Registry paths MUST use a lowercase account ID.** Docker/OCI spec rejects uppercase in repo paths. The account ID (e.g. `ODdmZjEwZmYtMDY4NC00OD`) must be lowercased in the image path: `pkg.harness.io/oddmzjewzmytmdy4nc00od/org/project/image`. The `setup.sh` script handles this automatically. If you see "repository name must be lowercase" errors, this is why — lowercase the account ID.
 - **NEVER write service YAML from scratch — use the template.** The service template at `.harness/service/k8s-helm.yaml` is tested and correct. Just run `envsubst < .harness/service/k8s-helm.yaml | harness create service --org $ORG_ID --project $PROJECT_ID -f -`. Writing your own service YAML WILL fail because of these traps:
   - `chartName` is NOT allowed with HarnessCode store type (error: "chartName: not allowed for HarnessCode store type")
   - `subChartName` is NOT allowed with HarnessCode store type (even empty strings)

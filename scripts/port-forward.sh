@@ -15,8 +15,10 @@ fi
 source .env
 
 ENV="${1:-dev}"
-DEV_PORT=8080
-PROD_PORT=8081
+PORT="${2:-}"
+
+DEV_PORT="${PORT:-8080}"
+PROD_PORT="${PORT:-8081}"
 
 forward_dev() {
   echo "Dev  → http://localhost:${DEV_PORT}  (namespace: ${DEMO_NAMESPACE})"
