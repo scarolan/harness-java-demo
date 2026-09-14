@@ -1,0 +1,228 @@
+pipeline:
+  name: Java Demo
+  identifier: java_demo
+  projectIdentifier: web_apps
+  orgIdentifier: acme_corp
+  tags: {}
+  properties:
+    ci:
+      codebase:
+        repoName: harness_java_demo
+        build: <+input>
+  stages:
+    - stage:
+        name: Build and Test
+        identifier: build_and_test
+        template:
+          templateRef: org.demo_build_and_test
+          versionLabel: v1
+          templateInputs:
+            type: CI
+            spec:
+              infrastructure:
+                type: KubernetesDirect
+                spec:
+                  connectorRef: org.k8s_local
+              execution:
+                steps:
+                  - step:
+                      identifier: run_tests
+                      type: Run
+                      spec:
+                        connectorRef: org.dockerhub_public
+                        image: maven:3.9-eclipse-temurin-21
+                        command: |
+                          mkdir -p /root/.m2
+                          cat > /root/.m2/settings.xml << 'SETTINGS'
+                          <settings>
+                            <mirrors>
+                              <mirror>
+                                <id>google-maven-central</id>
+                                <name>Google Maven Central Mirror</name>
+                                <url>https://maven-central.storage.googleapis.com/maven2/</url>
+                                <mirrorOf>central</mirrorOf>
+                              </mirror>
+                            </mirrors>
+                          </settings>
+                          SETTINGS
+                          cd app
+                          mvn package -B -s /root/.m2/settings.xml
+                  - step:
+                      identifier: build_push
+                      type: BuildAndPushDockerRegistry
+                      spec:
+                        connectorRef: org.dockerhub
+                        repo: carolanio/harness-java-demo
+                        cacheRepo: carolanio/harness-java-demo/cache
+                  - step:
+                      identifier: aqua_trivy_scan
+                      type: Run
+                      spec:
+                        connectorRef: org.dockerhub_public
+    - stage:
+        name: Security Scan
+        identifier: security_scan
+        type: SecurityTests
+        spec:
+          cloneCodebase: true
+          infrastructure:
+            type: KubernetesDirect
+            spec:
+              connectorRef: org.k8s_local
+              namespace: harness-ci
+              automountServiceAccountToken: true
+              os: Linux
+          execution:
+            steps:
+              - step:
+                  name: Run Semgrep
+                  identifier: run_semgrep
+                  type: Run
+                  spec:
+                    connectorRef: org.dockerhub_public
+                    image: semgrep/semgrep:latest
+                    shell: Sh
+                    command: |
+                      semgrep scan --config /harness/.semgrep.yml --metrics off --sarif --output /harness/semgrep.sarif /harness/app
+                      echo "SARIF output:"
+                      cat /harness/semgrep.sarif | python3 -c "import json,sys; d=json.load(sys.stdin); print(f'Rules: {len(d.get(\"runs\",[{}])[0].get(\"tool\",{}).get(\"driver\",{}).get(\"rules\",[]))}'); print(f'Results: {len(d.get(\"runs\",[{}])[0].get(\"results\",[]))}')"
+              - step:
+                  name: SAST Scan
+                  identifier: sast_scan
+                  type: Semgrep
+                  spec:
+                    mode: ingestion
+                    config: default
+                    target:
+                      type: repository
+                      name: harness_java_demo
+                      variant: <+codebase.branch>
+                    ingestion:
+                      file: /harness/semgrep.sarif
+                    advanced:
+                      log:
+                        level: info
+                      fail_on_severity: critical
+    - stage:
+        name: Deploy to Dev
+        identifier: deploy_to_dev
+        template:
+          templateRef: org.demo_deploy_k8s
+          versionLabel: v1
+          templateInputs:
+            type: Deployment
+            spec:
+              service:
+                serviceRef: java_demo
+                serviceInputs:
+                  serviceDefinition:
+                    type: Kubernetes
+                    spec:
+                      artifacts:
+                        primary:
+                          sources:
+                            - identifier: demo_image
+                              type: DockerRegistry
+                              spec:
+                                tag: build-<+pipeline.sequenceId>
+              environment:
+                environmentRef: dev
+                infrastructureDefinitions:
+                  - identifier: java_demo_dev_infra
+              execution:
+                steps:
+                  - step:
+                      identifier: smoke_test
+                      type: ShellScript
+                      spec:
+                        source:
+                          type: Inline
+                          spec:
+                            script: |
+                              SVC_URL="http://demo-app.java-demo-dev.svc.cluster.local"
+                              echo "Waiting for service to be ready..."
+                              for i in $(seq 1 10); do
+                                if curl -sf "$SVC_URL/health" | grep -q '"status":"healthy"'; then
+                                  echo "PASS: /health returns healthy"
+                                  curl -sf "$SVC_URL/version"
+                                  echo ""
+                                  echo "Smoke test passed!"
+                                  exit 0
+                                fi
+                                echo "  attempt $i/10..."
+                                sleep 3
+                              done
+                              echo "FAIL: service not healthy after 30s"
+                              exit 1
+    - stage:
+        name: Approve for Production
+        identifier: approve_prod
+        template:
+          templateRef: org.demo_approval
+          versionLabel: v1
+          templateInputs:
+            type: Approval
+            spec:
+              execution:
+                steps:
+                  - step:
+                      identifier: approval
+                      type: HarnessApproval
+                      timeout: 1d
+                      spec:
+                        approvalMessage: Dev deploy and smoke tests passed. Approve promotion to production?
+                        approvers:
+                          userGroups:
+                            - _project_all_users
+    - stage:
+        name: Deploy to Prod
+        identifier: deploy_to_prod
+        template:
+          templateRef: org.demo_deploy_k8s
+          versionLabel: v1
+          templateInputs:
+            type: Deployment
+            spec:
+              service:
+                serviceRef: java_demo
+                serviceInputs:
+                  serviceDefinition:
+                    type: Kubernetes
+                    spec:
+                      artifacts:
+                        primary:
+                          sources:
+                            - identifier: demo_image
+                              type: DockerRegistry
+                              spec:
+                                tag: build-<+pipeline.sequenceId>
+              environment:
+                environmentRef: prod
+                infrastructureDefinitions:
+                  - identifier: java_demo_prod_infra
+              execution:
+                steps:
+                  - step:
+                      identifier: smoke_test
+                      type: ShellScript
+                      spec:
+                        source:
+                          type: Inline
+                          spec:
+                            script: |
+                              SVC_URL="http://demo-app.java-demo-prod.svc.cluster.local"
+                              echo "Waiting for service to be ready..."
+                              for i in $(seq 1 10); do
+                                if curl -sf "$SVC_URL/health" | grep -q '"status":"healthy"'; then
+                                  echo "PASS: /health returns healthy"
+                                  curl -sf "$SVC_URL/version"
+                                  echo ""
+                                  echo "Smoke test passed!"
+                                  exit 0
+                                fi
+                                echo "  attempt $i/10..."
+                                sleep 3
+                              done
+                              echo "FAIL: service not healthy after 30s"
+                              exit 1
+
