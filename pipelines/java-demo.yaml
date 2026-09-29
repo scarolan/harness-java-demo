@@ -139,7 +139,7 @@ pipeline:
         name: AI Security Analyst
         identifier: ai_security_analyst
         template:
-          templateRef: org.ai_security_analyst
+          templateRef: org.AI_Security_Analyst
           versionLabel: v1
           templateInputs:
             type: CI
