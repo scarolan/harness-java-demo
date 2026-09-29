@@ -103,6 +103,113 @@ pipeline:
                       log:
                         level: info
                       fail_on_severity: critical
+              - step:
+                  name: AI Security Analyst
+                  identifier: ai_security_analyst
+                  type: Run
+                  timeout: 2m
+                  spec:
+                    connectorRef: org.dockerhub_public
+                    image: python:3.12-slim
+                    shell: Sh
+                    command: |
+                      python3 << 'PYEOF'
+                      import json, urllib.request, os, sys
+
+                      sarif_path = "/harness/semgrep.sarif"
+                      if not os.path.exists(sarif_path):
+                          print("=" * 60)
+                          print("AI SECURITY ANALYST")
+                          print("=" * 60)
+                          print("\nNo SARIF file found. Skipping analysis.")
+                          print("VERDICT: PASS (no findings)")
+                          sys.exit(0)
+
+                      with open(sarif_path) as f:
+                          sarif = json.load(f)
+
+                      results = sarif.get("runs", [{}])[0].get("results", [])
+                      rules = {r["id"]: r for r in sarif.get("runs", [{}])[0].get("tool", {}).get("driver", {}).get("rules", [])}
+
+                      findings = []
+                      for r in results:
+                          rule_id = r.get("ruleId", "unknown")
+                          message = r.get("message", {}).get("text", "")
+                          level = r.get("level", "warning")
+                          locs = r.get("locations", [])
+                          phys = locs[0].get("physicalLocation", {}) if locs else {}
+                          uri = phys.get("artifactLocation", {}).get("uri", "unknown")
+                          line = phys.get("region", {}).get("startLine", "?")
+                          rule = rules.get(rule_id, {})
+                          help_text = rule.get("help", {}).get("text", "")
+                          findings.append(f"[{level.upper()}] {rule_id}\n  File: {uri}:{line}\n  {message}\n  {help_text}")
+
+                      if not findings:
+                          print("=" * 60)
+                          print("AI SECURITY ANALYST")
+                          print("=" * 60)
+                          print("\nNo findings to analyze.")
+                          print("VERDICT: PASS")
+                          sys.exit(0)
+
+                      findings_str = "\n\n".join(findings)
+                      prompt = (
+                          "You are a senior application security engineer. "
+                          "Analyze these SAST findings from a Java web application "
+                          "(Javalin framework, deployed to Kubernetes).\n\n"
+                          f"FINDINGS:\n{findings_str}\n\n"
+                          "For each finding assess:\n"
+                          "- Severity (Critical / High / Medium / Low)\n"
+                          "- Business impact — what an attacker could do\n"
+                          "- Remediation priority — fix now, fix before release, or accept risk\n"
+                          "- Fix guidance — 1-2 sentence fix\n\n"
+                          "End with a VERDICT: PASS (safe to deploy), WARN (deploy with caution), "
+                          "or FAIL (block deployment).\n\n"
+                          "Be direct. No boilerplate. Write for busy developers."
+                      )
+
+                      body = json.dumps({
+                          "model": "gemini-flash-latest",
+                          "messages": [{"role": "user", "content": prompt}],
+                          "max_completion_tokens": 1024
+                      }).encode()
+
+                      req = urllib.request.Request(
+                          "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+                          data=body,
+                          headers={
+                              "Content-Type": "application/json",
+                              "Authorization": f"Bearer {os.environ['GEMINI_API_KEY']}"
+                          }
+                      )
+
+                      try:
+                          resp = urllib.request.urlopen(req, timeout=60)
+                          data = json.loads(resp.read())
+                          analysis = data["choices"][0]["message"]["content"]
+                      except Exception as e:
+                          print("=" * 60)
+                          print("AI SECURITY ANALYST")
+                          print("=" * 60)
+                          print(f"\nAPI call failed: {e}")
+                          print("Falling back to raw findings:\n")
+                          print(findings_str)
+                          sys.exit(0)
+
+                      print("=" * 60)
+                      print("AI SECURITY ANALYST — RISK ASSESSMENT")
+                      print("=" * 60)
+                      print()
+                      print(analysis)
+                      print()
+                      print("=" * 60)
+                      PYEOF
+                    envVariables:
+                      GEMINI_API_KEY: <+secrets.getValue("gemini_api_key_seanc")>
+                    resources:
+                      limits:
+                        memory: 256Mi
+                        cpu: "0.5"
     - stage:
         name: Deploy to Dev
         identifier: deploy_to_dev
