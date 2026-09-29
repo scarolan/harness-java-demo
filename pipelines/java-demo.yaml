@@ -208,7 +208,7 @@ pipeline:
                       type: HarnessApproval
                       timeout: 1d
                       spec:
-                        approvalMessage: Dev deploy and smoke tests passed. Approve promotion to production?
+                        approvalMessage: "✅ Dev deploy and smoke tests passed. Approve promotion to production?"
                         approvers:
                           userGroups:
                             - _project_all_users
