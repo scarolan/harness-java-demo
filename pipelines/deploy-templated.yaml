@@ -144,7 +144,7 @@ pipeline:
         identifier: ai_security_analyst
         template:
           templateRef: org.AI_Security_Analyst
-          versionLabel: v1
+          versionLabel: "1.0"
           templateInputs:
             type: CI
             spec:
