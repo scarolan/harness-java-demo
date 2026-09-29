@@ -145,13 +145,6 @@ pipeline:
         template:
           templateRef: org.AI_Security_Analyst
           versionLabel: "1.0"
-          templateInputs:
-            type: CI
-            spec:
-              infrastructure:
-                type: KubernetesDirect
-                spec:
-                  connectorRef: ${K8S_CONNECTOR}
 
     - stage:
         name: Deploy to Dev
