@@ -191,13 +191,7 @@ pipeline:
                           data = json.loads(resp.read())
                           analysis = data["choices"][0]["message"]["content"]
                       except Exception as e:
-                          print("=" * 60)
-                          print("AI SECURITY ANALYST")
-                          print("=" * 60)
-                          print(f"\nAPI call failed: {e}")
-                          print("Falling back to raw findings:\n")
-                          print(findings_str)
-                          sys.exit(0)
+                          analysis = f"API call failed: {e}\n\nRaw findings:\n{findings_str}"
 
                       print("=" * 60)
                       print("AI SECURITY ANALYST — RISK ASSESSMENT")
@@ -206,9 +200,26 @@ pipeline:
                       print(analysis)
                       print()
                       print("=" * 60)
+
+                      env_file = os.environ.get("DRONE_OUTPUT")
+                      if env_file:
+                          with open(env_file, "a") as f:
+                              safe = analysis.replace("\n", "\\n")
+                              f.write(f"RISK_ASSESSMENT={safe}\n")
+                              verdict = "UNKNOWN"
+                              for v in ["FAIL", "WARN", "PASS"]:
+                                  if v in analysis.upper():
+                                      verdict = v
+                                      break
+                              f.write(f"VERDICT={verdict}\n")
+                              f.write(f"FINDINGS_COUNT={len(findings)}\n")
                       PYEOF
                     envVariables:
                       GEMINI_API_KEY: <+secrets.getValue("gemini_api_key_seanc")>
+                    outputVariables:
+                      - name: RISK_ASSESSMENT
+                      - name: VERDICT
+                      - name: FINDINGS_COUNT
                     resources:
                       limits:
                         memory: 256Mi
