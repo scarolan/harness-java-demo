@@ -136,7 +136,7 @@ pipeline:
                         level: info
                       fail_on_severity: critical
     - stage:
-        name: "\U0001F916 AI Security Analyst"
+        name: AI Security Analyst
         identifier: ai_security_analyst
         type: CI
         spec:
