@@ -20,13 +20,13 @@ harness create policy require_approval_before_prod --org $ORG_ID --project $PROJ
 # or use the API:
 PAT="<your-pat-token>"
 REGO=$(cat .harness/policies/require_approval_before_prod.rego)
-curl -s -X POST "https://app.harness.io/pm/api/v1/policies?accountIdentifier=$ACCOUNT_ID_ORIG&orgIdentifier=$ORG_ID&projectIdentifier=$PROJECT_ID" \
+curl -s -X POST "https://scdemo.harness.io/pm/api/v1/policies?accountIdentifier=$ACCOUNT_ID_ORIG&orgIdentifier=$ORG_ID&projectIdentifier=$PROJECT_ID" \
   -H "x-api-key: $PAT" \
   -H "Content-Type: application/json" \
   -d "$(jq -n --arg id "require_approval_before_prod" --arg name "Require approval before prod" --arg rego "$REGO" '{identifier: $id, name: $name, rego: $rego}')"
 
 # 2. Create the policy set (project-wide)
-curl -s -X POST "https://app.harness.io/pm/api/v1/policysets?accountIdentifier=$ACCOUNT_ID_ORIG&orgIdentifier=$ORG_ID&projectIdentifier=$PROJECT_ID" \
+curl -s -X POST "https://scdemo.harness.io/pm/api/v1/policysets?accountIdentifier=$ACCOUNT_ID_ORIG&orgIdentifier=$ORG_ID&projectIdentifier=$PROJECT_ID" \
   -H "x-api-key: $PAT" \
   -H "Content-Type: application/json" \
   -d '{
@@ -39,7 +39,7 @@ curl -s -X POST "https://app.harness.io/pm/api/v1/policysets?accountIdentifier=$
   }'
 
 # 3. Link the policy to the policy set
-curl -s -X PATCH "https://app.harness.io/pm/api/v1/policysets/production_approval_gate?accountIdentifier=$ACCOUNT_ID_ORIG&orgIdentifier=$ORG_ID&projectIdentifier=$PROJECT_ID" \
+curl -s -X PATCH "https://scdemo.harness.io/pm/api/v1/policysets/production_approval_gate?accountIdentifier=$ACCOUNT_ID_ORIG&orgIdentifier=$ORG_ID&projectIdentifier=$PROJECT_ID" \
   -H "x-api-key: $PAT" \
   -H "Content-Type: application/json" \
   -d '{

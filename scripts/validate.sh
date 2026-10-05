@@ -108,14 +108,14 @@ done
 HCODE_YAML=".harness/connectors/harness-code.yaml"
 if [ -f "$HCODE_YAML" ]; then
   RENDERED=$(envsubst < "$HCODE_YAML" 2>/dev/null || cat "$HCODE_YAML")
-  if echo "$RENDERED" | grep -q "git.harness.io"; then
-    URL_LINE=$(echo "$RENDERED" | grep "git.harness.io")
+  if echo "$RENDERED" | grep -q "gitprod4.harness.io"; then
+    URL_LINE=$(echo "$RENDERED" | grep "gitprod4.harness.io")
     # Check if URL contains the lowercase account ID (wrong) vs original
     if [ -n "${ACCOUNT_ID_ORIG:-}" ] && [ -n "${ACCOUNT_ID:-}" ] && [ "$ACCOUNT_ID_ORIG" != "$ACCOUNT_ID" ]; then
       if echo "$URL_LINE" | grep -q "$ACCOUNT_ID_ORIG"; then
         pass "harness-code: URL uses original-case account ID"
       elif echo "$URL_LINE" | grep -q "$ACCOUNT_ID"; then
-        fail "harness-code: URL uses lowercase account ID — git.harness.io is case-sensitive, use ACCOUNT_ID_ORIG"
+        fail "harness-code: URL uses lowercase account ID — gitprod4.harness.io is case-sensitive, use ACCOUNT_ID_ORIG"
       fi
     fi
   fi
@@ -224,7 +224,7 @@ if [ -f "$INFRA_YAML" ]; then
   # Must have namespace
   if echo "$RENDERED" | grep -q "namespace:"; then
     NS=$(echo "$RENDERED" | grep "namespace:" | head -1 | awk '{print $2}')
-    if [ "$NS" = "default" ] || [ "$NS" = "harness-delegate-ng" ]; then
+    if [ "$NS" = "default" ] || [ "$NS" = "harness-delegate" ] || [ "$NS" = "harness-delegate-ng" ]; then
       fail "Infrastructure uses shared namespace '$NS' — each demo needs its own namespace"
     else
       pass "Infrastructure uses dedicated namespace: $NS"

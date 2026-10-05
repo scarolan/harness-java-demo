@@ -2,9 +2,12 @@
 set -euo pipefail
 
 # Creates a new demo repo from this template.
-# Usage: ./scripts/new-demo.sh <demo-name> [--org sandbox --project <project>]
+# Usage: ./scripts/new-demo.sh <demo-name> [--org acme_corp --project <project>]
 
-TEMPLATE_REPO="https://git.harness.io/EeRjnXTnS4GrLG5VNNJZUw/sandbox/harness_demo_seanc/demo-builder.git"
+# Harness CLI profile in ~/.harness (scdemo = current account). Override with HARNESS_PROFILE=<name>.
+export HARNESS_PROFILE="${HARNESS_PROFILE:-scdemo}"
+
+TEMPLATE_REPO="https://gitprod4.harness.io/MmFlOTM0MmQtYTIxOC00Nz/acme_corp/web_apps/demo_builder.git"
 
 usage() {
   cat <<EOF
@@ -16,17 +19,17 @@ Arguments:
   demo-name       Name for your new demo repo (e.g. acme-k8s-canary)
 
 Options:
-  --org           Harness org identifier (default: sandbox)
+  --org           Harness org identifier (default: acme_corp)
   --project       Harness project identifier (default: prompt)
   --dir           Local directory to clone into (default: sibling of this repo)
   --help          Show this help
 
 Prerequisites:
   - Harness CLI authenticated (harness command works)
-  - Git configured with credentials for git.harness.io
+  - Git configured with credentials for gitprod4.harness.io
 
 Example:
-  $0 acme-k8s-canary --project harness_demo_seanc
+  $0 acme-k8s-canary --project web_apps
 EOF
   exit 0
 }
@@ -35,7 +38,7 @@ EOF
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 
 # Defaults
-ORG="sandbox"
+ORG="acme_corp"
 PROJECT=""
 DIR=""
 NAME=""
@@ -92,7 +95,7 @@ git add -A
 git commit -m "Initialize demo from demo-builder template"
 
 # Step 4: Point at the new repo and push
-NEW_REMOTE="https://git.harness.io/EeRjnXTnS4GrLG5VNNJZUw/$ORG/$PROJECT/$NAME.git"
+NEW_REMOTE="https://gitprod4.harness.io/MmFlOTM0MmQtYTIxOC00Nz/$ORG/$PROJECT/$NAME.git"
 git remote add origin "$NEW_REMOTE"
 git push -u origin main
 

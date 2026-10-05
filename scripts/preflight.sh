@@ -4,6 +4,9 @@ set -euo pipefail
 # Preflight check — run this before building a demo to verify the environment is ready.
 # Exit codes: 0 = all good, 1 = blocking issues found.
 
+# Harness CLI profile in ~/.harness (scdemo = current account). Override with HARNESS_PROFILE=<name>.
+export HARNESS_PROFILE="${HARNESS_PROFILE:-scdemo}"
+
 RED='\033[0;31m'
 GREEN='\033[0;32m'
 YELLOW='\033[0;33m'
@@ -56,11 +59,11 @@ else
     pass "cluster reachable"
 
     # Check for delegate
-    DELEGATE_PODS=$(timeout 5 kubectl get pods -n harness-delegate-ng --no-headers 2>/dev/null | grep -c Running || true)
+    DELEGATE_PODS=$(timeout 5 kubectl get pods -n harness-delegate --no-headers 2>/dev/null | grep -c Running || true)
     if [ "$DELEGATE_PODS" -gt 0 ]; then
       pass "harness delegate running ($DELEGATE_PODS pod(s))"
     else
-      fail "no running delegate pods in harness-delegate-ng namespace"
+      fail "no running delegate pods in harness-delegate namespace"
     fi
 
     # Check if we can create resources
@@ -108,7 +111,7 @@ if ! command -v harness &>/dev/null; then
   fail "harness CLI not installed, skipping auth checks"
 else
   # Check if authenticated by trying a simple list command
-  if timeout 10 harness list project --org sandbox --json &>/dev/null 2>&1; then
+  if timeout 10 harness list project --org acme_corp --json &>/dev/null 2>&1; then
     pass "authenticated and can list projects"
   else
     fail "harness CLI not authenticated or cannot reach Harness SaaS"
@@ -121,7 +124,7 @@ else
   if [ -f ".env" ]; then
     set -a; source .env; set +a
     PROJECT="${PROJECT_ID:-}"
-    ORG="${ORG_ID:-sandbox}"
+    ORG="${ORG_ID:-acme_corp}"
     if [ -n "$PROJECT" ]; then
       if timeout 10 harness get secret harness_code_pat --org "$ORG" --project "$PROJECT" &>/dev/null 2>&1; then
         pass "harness_code_pat secret exists"

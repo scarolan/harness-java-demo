@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Harness CLI profile in ~/.harness (scdemo = current account). Override with HARNESS_PROFILE=<name>.
+export HARNESS_PROFILE="${HARNESS_PROFILE:-scdemo}"
+
 echo "=== Harness Demo Setup ==="
 echo ""
 
@@ -25,8 +28,8 @@ if [ ! -f ".env" ]; then
   REPO_NAME=$(basename "$(git remote get-url origin 2>/dev/null)" .git 2>/dev/null || echo "")
 
   # Prompt for required values
-  read -rp "Harness org identifier [sandbox]: " ORG_ID
-  ORG_ID="${ORG_ID:-sandbox}"
+  read -rp "Harness org identifier [acme_corp]: " ORG_ID
+  ORG_ID="${ORG_ID:-acme_corp}"
 
   read -rp "Harness project identifier: " PROJECT_ID
   while [ -z "$PROJECT_ID" ]; do
@@ -40,7 +43,7 @@ if [ ! -f ".env" ]; then
   DEMO_NAMESPACE="${DEMO_NAMESPACE:-demo-${USER:-demo}}"
 
   # Default image repo using Harness Artifact Registry
-  # ACCOUNT_ID_ORIG: original case (needed for git.harness.io URLs)
+  # ACCOUNT_ID_ORIG: original case (needed for gitprod4.harness.io URLs)
   # ACCOUNT_ID: lowercased (needed for Docker/OCI image paths — spec requires all-lowercase)
   ACCOUNT_ID_ORIG=$(harness get account --json 2>/dev/null | python3 -c "import json,sys; print(json.load(sys.stdin).get('identifier','ACCOUNT_ID'))" 2>/dev/null || echo "ACCOUNT_ID")
   ACCOUNT_ID=$(echo "$ACCOUNT_ID_ORIG" | tr '[:upper:]' '[:lower:]')
@@ -56,7 +59,7 @@ if [ ! -f ".env" ]; then
   cat > .env <<ENVEOF
 # Harness identifiers
 # ACCOUNT_ID: lowercase (for container image paths — Docker/OCI requires lowercase)
-# ACCOUNT_ID_ORIG: original case (for git.harness.io URLs)
+# ACCOUNT_ID_ORIG: original case (for gitprod4.harness.io URLs)
 ACCOUNT_ID=${ACCOUNT_ID}
 ACCOUNT_ID_ORIG=${ACCOUNT_ID_ORIG}
 ORG_ID=${ORG_ID}
@@ -115,7 +118,7 @@ fi
 
 # --- Create image pull secrets for Harness Artifact Registry ---
 REGISTRY_USER=$(harness auth status --json 2>/dev/null | python3 -c "import json,sys; d=json.load(sys.stdin); print(d.get('CurrentUser',{}).get('data',{}).get('email',''))" 2>/dev/null || echo "")
-REGISTRY_PAT=$(grep -A2 '^\[default\]' ~/.harness/credentials 2>/dev/null | grep 'pat_token' | sed 's/.*"\(.*\)"/\1/' || echo "")
+REGISTRY_PAT=$(grep -A2 "^\[${HARNESS_PROFILE}\]" ~/.harness/credentials 2>/dev/null | grep 'pat_token' | sed 's/.*"\(.*\)"/\1/' || echo "")
 
 if [ -n "$REGISTRY_USER" ] && [ -n "$REGISTRY_PAT" ]; then
   for NS in "$NAMESPACE" "$NAMESPACE_PROD"; do

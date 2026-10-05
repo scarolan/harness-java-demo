@@ -2,7 +2,7 @@ template:
   name: Demo - Deploy K8s
   identifier: demo_deploy_k8s
   type: Stage
-  orgIdentifier: sandbox
+  orgIdentifier: acme_corp
   versionLabel: v1
   description: "Deployment stage: rolling deploy to a K8s environment with smoke test and rollback. Used by demo-builder pipelines."
   tags:
@@ -48,7 +48,7 @@ template:
                 shell: Bash
                 onDelegate: true
                 delegateSelectors:
-                  - demo-delegate
+                  - acme-delegate
                 source:
                   type: Inline
                   spec:

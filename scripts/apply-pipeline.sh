@@ -4,6 +4,9 @@ set -euo pipefail
 # Substitutes variables in pipeline YAML from .env and applies to Harness via CLI.
 # Usage: ./scripts/apply-pipeline.sh [pipelines/deploy.yaml]
 
+# Harness CLI profile in ~/.harness (scdemo = current account). Override with HARNESS_PROFILE=<name>.
+export HARNESS_PROFILE="${HARNESS_PROFILE:-scdemo}"
+
 PIPELINE_FILE="${1:-pipelines/deploy.yaml}"
 
 if [ ! -f "$PIPELINE_FILE" ]; then
@@ -54,19 +57,19 @@ if grep -qP 'pkg\.harness\.io/[^/]*[A-Z]' "$RENDERED"; then
 fi
 
 echo "Applying pipeline from $PIPELINE_FILE..."
-echo "  Org:     ${ORG_ID:-sandbox}"
+echo "  Org:     ${ORG_ID:-acme_corp}"
 echo "  Project: ${PROJECT_ID}"
 echo ""
 
 # Extract pipeline identifier from the YAML
 PIPELINE_ID=$(grep '^\s*identifier:' "$RENDERED" | head -1 | awk '{print $2}')
 
-if harness get pipeline "$PIPELINE_ID" --org "${ORG_ID:-sandbox}" --project "${PROJECT_ID}" &>/dev/null 2>&1; then
+if harness get pipeline "$PIPELINE_ID" --org "${ORG_ID:-acme_corp}" --project "${PROJECT_ID}" &>/dev/null 2>&1; then
   echo "Pipeline '$PIPELINE_ID' exists, updating..."
-  harness update pipeline "$PIPELINE_ID" --org "${ORG_ID:-sandbox}" --project "${PROJECT_ID}" -f "$RENDERED"
+  harness update pipeline "$PIPELINE_ID" --org "${ORG_ID:-acme_corp}" --project "${PROJECT_ID}" -f "$RENDERED"
 else
   echo "Creating pipeline '$PIPELINE_ID'..."
-  harness create pipeline --org "${ORG_ID:-sandbox}" --project "${PROJECT_ID}" -f "$RENDERED"
+  harness create pipeline --org "${ORG_ID:-acme_corp}" --project "${PROJECT_ID}" -f "$RENDERED"
 fi
 
 echo ""

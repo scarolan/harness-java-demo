@@ -17,13 +17,15 @@ fi
 
 set -a; source .env; set +a
 
-PAT=$(grep -A2 '^\[default\]' ~/.harness/credentials 2>/dev/null | grep 'pat_token' | sed 's/.*"\(.*\)"/\1/' || echo "")
+# Harness CLI profile in ~/.harness (scdemo = current account). Override with HARNESS_PROFILE=<name>.
+export HARNESS_PROFILE="${HARNESS_PROFILE:-scdemo}"
+PAT=$(grep -A2 "^\[${HARNESS_PROFILE}\]" ~/.harness/credentials 2>/dev/null | grep 'pat_token' | sed 's/.*"\(.*\)"/\1/' || echo "")
 if [ -z "$PAT" ]; then
-  echo "ERROR: Cannot read PAT from ~/.harness/credentials"
+  echo "ERROR: Cannot read PAT for profile '${HARNESS_PROFILE}' from ~/.harness/credentials"
   exit 1
 fi
 
-API_BASE="https://app.harness.io/template/api/templates"
+API_BASE="https://scdemo.harness.io/template/api/templates"
 
 publish_template() {
   local FILE="$1"

@@ -2,7 +2,7 @@ template:
   name: Demo - Build and Test
   identifier: demo_build_and_test
   type: Stage
-  orgIdentifier: sandbox
+  orgIdentifier: acme_corp
   versionLabel: v1
   description: "CI stage: run tests and build/push a container image. Used by demo-builder pipelines."
   tags:

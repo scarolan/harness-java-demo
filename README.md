@@ -51,7 +51,7 @@ smoke testing, and human-in-the-loop approvals.
    ```
 4. **Execute**:
    ```bash
-   harness execute pipeline demo_deploy --org sandbox --project <your-project>
+   harness execute pipeline demo_deploy --org acme_corp --project <your-project>
    ```
 
 ### Available starters
@@ -100,7 +100,7 @@ Teams with no CI/CD who deploy manually, have no approval gates, and ship infreq
 ## Prerequisites
 
 - Local Kubernetes (Rancher Desktop / k3s recommended)
-- Harness delegate running in the cluster (`harness-delegate-ng` namespace)
+- Harness delegate running in the cluster (`harness-delegate` namespace)
 - Harness CLI (`harness`) authenticated
 - Go 1.22+ (for running tests locally)
 
@@ -121,28 +121,28 @@ This creates two namespaces (`demo-scarolan` and `demo-scarolan-prod`), injects 
 ### Step 2: Create Harness entities
 ```bash
 # 1. Connectors
-envsubst < .harness/connectors/docker-hub-public.yaml | harness create connector --org sandbox --project harness_demo_seanc -f -
-envsubst < .harness/connectors/harness-artifact-registry.yaml | harness create connector --org sandbox --project harness_demo_seanc -f -
-envsubst < .harness/connectors/harness-code.yaml | harness create connector --org sandbox --project harness_demo_seanc -f -
+envsubst < .harness/connectors/docker-hub-public.yaml | harness create connector --org acme_corp --project web_apps -f -
+envsubst < .harness/connectors/harness-artifact-registry.yaml | harness create connector --org acme_corp --project web_apps -f -
+envsubst < .harness/connectors/harness-code.yaml | harness create connector --org acme_corp --project web_apps -f -
 
 # 2. Service
-envsubst < .harness/service/k8s-helm.yaml | harness create service --org sandbox --project harness_demo_seanc -f -
+envsubst < .harness/service/k8s-helm.yaml | harness create service --org acme_corp --project web_apps -f -
 
 # 3. Environments & Infrastructure
-envsubst < .harness/environment/dev.yaml | harness create environment --org sandbox --project harness_demo_seanc -f -
-envsubst < .harness/environment/prod.yaml | harness create environment --org sandbox --project harness_demo_seanc -f -
-envsubst < .harness/infrastructure/k8s-demo.yaml | harness create infrastructure --org sandbox --project harness_demo_seanc -f -
-envsubst < .harness/infrastructure/k8s-prod.yaml | harness create infrastructure --org sandbox --project harness_demo_seanc -f -
+envsubst < .harness/environment/dev.yaml | harness create environment --org acme_corp --project web_apps -f -
+envsubst < .harness/environment/prod.yaml | harness create environment --org acme_corp --project web_apps -f -
+envsubst < .harness/infrastructure/k8s-demo.yaml | harness create infrastructure --org acme_corp --project web_apps -f -
+envsubst < .harness/infrastructure/k8s-prod.yaml | harness create infrastructure --org acme_corp --project web_apps -f -
 
 # 4. Pipeline & Webhook Trigger
 ./scripts/apply-pipeline.sh pipelines/deploy-templated.yaml
-envsubst < .harness/trigger/on-push-main.yaml | harness create trigger demo_deploy --org sandbox --project harness_demo_seanc -f -
+envsubst < .harness/trigger/on-push-main.yaml | harness create trigger demo_deploy --org acme_corp --project web_apps -f -
 ```
 
 ### Step 3: Run the pipeline once (warms the cache)
 First run takes 8-10 min (kaniko cold cache). After that, runs take 2-3 min.
 ```bash
-cat <<'EOF' | harness execute pipeline demo_deploy --org sandbox --project harness_demo_seanc --input-file -
+cat <<'EOF' | harness execute pipeline demo_deploy --org acme_corp --project web_apps --input-file -
 pipeline:
   properties:
     ci:

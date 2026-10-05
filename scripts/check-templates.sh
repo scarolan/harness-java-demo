@@ -12,9 +12,11 @@ fi
 
 set -a; source .env; set +a
 
-PAT=$(grep -A2 '^\[default\]' ~/.harness/credentials 2>/dev/null | grep 'pat_token' | sed 's/.*"\(.*\)"/\1/' || echo "")
+# Harness CLI profile in ~/.harness (scdemo = current account). Override with HARNESS_PROFILE=<name>.
+export HARNESS_PROFILE="${HARNESS_PROFILE:-scdemo}"
+PAT=$(grep -A2 "^\[${HARNESS_PROFILE}\]" ~/.harness/credentials 2>/dev/null | grep 'pat_token' | sed 's/.*"\(.*\)"/\1/' || echo "")
 if [ -z "$PAT" ]; then
-  echo "ERROR: Cannot read PAT from ~/.harness/credentials"
+  echo "ERROR: Cannot read PAT for profile '${HARNESS_PROFILE}' from ~/.harness/credentials"
   exit 1
 fi
 
@@ -34,7 +36,7 @@ for ENTRY in "${REQUIRED_TEMPLATES[@]}"; do
   VERSION="${ENTRY##*:}"
 
   STATUS=$(curl -s -o /dev/null -w "%{http_code}" \
-    "https://app.harness.io/template/api/templates/$TMPL?accountIdentifier=$ACCOUNT_ID_ORIG&orgIdentifier=$ORG_ID&versionLabel=$VERSION" \
+    "https://scdemo.harness.io/template/api/templates/$TMPL?accountIdentifier=$ACCOUNT_ID_ORIG&orgIdentifier=$ORG_ID&versionLabel=$VERSION" \
     -H "x-api-key: $PAT")
 
   if [ "$STATUS" = "200" ]; then

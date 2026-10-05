@@ -4,7 +4,7 @@
 
 ## What this repo is
 
-The **Java Demo** pipeline for the `sean-carolan-prod6` Harness account. It lives in the
+The **Java Demo** pipeline for the `scdemo` Harness account. It lives in the
 `acme_corp` org, `web_apps` project. The pipeline showcases a security-first CI/CD flow:
 build a Java app, scan it for vulnerabilities, have AI analyze the findings, deploy through
 dev and prod with an approval gate enforced by OPA governance.
@@ -46,12 +46,12 @@ AEs walk through Pipeline Studio and completed executions. They do not run pipel
 
 | | Value |
 |---|---|
-| **Harness URL** | `sean-carolan-prod6.harness.io` |
-| **Account ID** | `ODdmZjEwZmYtMDY4NC00OD` |
+| **Harness URL** | `scdemo.harness.io` |
+| **Account ID** | `MmFlOTM0MmQtYTIxOC00Nz` |
 | **Org** | `acme_corp` |
 | **Project** | `web_apps` |
-| **Git host** | `gitprod6.harness.io` (Harness Code) |
-| **Harness profile** | `prod6` in `~/.harness/credentials` |
+| **Git host** | `gitprod4.harness.io` (Harness Code) |
+| **Harness profile** | `scdemo` in `~/.harness/credentials` |
 | **Platform** | WSL2 on Windows 11 |
 | **K8s** | Rancher Desktop (k3s) with Harness delegate |
 | **Container tooling** | Rancher Desktop provides `docker` (via moby). Docker Desktop is NOT installed. |
@@ -107,7 +107,7 @@ Harness engineering.
 
 1. Edit `pipelines/java-demo.yaml` (resolved) and `pipelines/deploy-templated.yaml` (templated)
 2. Keep both files in sync
-3. `git add`, `git commit`, `git push` — the remote is Harness Code at gitprod6.harness.io
+3. `git add`, `git commit`, `git push` — the remote is Harness Code at gitprod4.harness.io
 4. The pipeline automatically picks up the new YAML on next run
 5. Do NOT try to save via the Harness UI (80scm bug)
 

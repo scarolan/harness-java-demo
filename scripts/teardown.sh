@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Harness CLI profile in ~/.harness (scdemo = current account). Override with HARNESS_PROFILE=<name>.
+export HARNESS_PROFILE="${HARNESS_PROFILE:-scdemo}"
+
 echo "=== Harness Demo Teardown ==="
 echo ""
 
@@ -11,7 +14,7 @@ if [ -f ".env" ]; then
   set +a
 fi
 
-ORG="${ORG_ID:-sandbox}"
+ORG="${ORG_ID:-acme_corp}"
 PROJECT="${PROJECT_ID:-}"
 NAMESPACE="${DEMO_NAMESPACE:-demo}"
 RELEASE_NAME="${RELEASE_NAME:-demo-app}"
@@ -80,7 +83,7 @@ harness_force_delete_api() {
     *)              return 1 ;;
   esac
 
-  local url="https://app.harness.io/ng/api/${api_path}?accountIdentifier=${ACCOUNT}&orgIdentifier=${ORG}&projectIdentifier=${PROJECT}&forceDelete=true${extra_params}"
+  local url="https://scdemo.harness.io/ng/api/${api_path}?accountIdentifier=${ACCOUNT}&orgIdentifier=${ORG}&projectIdentifier=${PROJECT}&forceDelete=true${extra_params}"
   local resp
   resp=$(curl -s -X DELETE "$url" -H "x-api-key: ${TOKEN}" 2>/dev/null)
   if echo "$resp" | grep -q '"status":"SUCCESS"'; then
