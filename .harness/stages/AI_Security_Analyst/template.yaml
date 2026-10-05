@@ -1,0 +1,123 @@
+template:
+  name: AI Security Analyst
+  type: Stage
+  orgIdentifier: acme_corp
+  spec:
+    type: CI
+    spec:
+      cloneCodebase: false
+      infrastructure:
+        type: KubernetesDirect
+        spec:
+          connectorRef: org.k8s_local
+          namespace: harness-ci
+          automountServiceAccountToken: true
+          nodeSelector: {}
+          os: Linux
+      execution:
+        steps:
+          - step:
+              name: Analyze Findings
+              identifier: analyze_findings
+              type: Run
+              timeout: 2m
+              spec:
+                connectorRef: org.dockerhub_public
+                image: python:3.12-slim
+                shell: Sh
+                command: |
+                  python3 << 'PYEOF'
+                  import json, urllib.request, os, re, sys
+
+                  findings_str = os.environ.get("SCAN_FINDINGS", "")
+                  findings_count = os.environ.get("SCAN_FINDINGS_COUNT", "0")
+
+                  # Harness resolves expressions inside this script too, so never compare
+                  # against a literal expression; check for an unresolved one instead
+                  if not findings_str or findings_str.startswith("<" + "+"):
+                      print("=" * 60)
+                      print("\U0001F916 AI SECURITY ANALYST")
+                      print("=" * 60)
+                      print("\nNo findings received from security scan.")
+                      print("VERDICT: PASS")
+                      sys.exit(0)
+
+                  readable = findings_str.replace(" | ", "\n")
+
+                  prompt = (
+                      "You are a senior application security engineer reviewing "
+                      "SAST findings for a Java web application (Javalin framework, "
+                      "deployed to Kubernetes via Harness CI/CD).\n\n"
+                      f"The scanner found {findings_count} issue(s):\n\n"
+                      f"{readable}\n\n"
+                      "For each finding:\n"
+                      "- Severity (Critical / High / Medium / Low)\n"
+                      "- Business impact — what could an attacker do?\n"
+                      "- Remediation priority — fix now, fix before release, or accept risk\n"
+                      "- Fix guidance — 1-2 sentence recommended fix\n\n"
+                      "End with a VERDICT: PASS (safe to deploy), WARN (deploy with caution), "
+                      "or FAIL (block deployment).\n\n"
+                      "Be direct. No boilerplate. Write for busy developers."
+                  )
+
+                  body = json.dumps({
+                      "model": "gemini-flash-latest",
+                      "messages": [{"role": "user", "content": prompt}],
+                      "max_completion_tokens": 1024
+                  }).encode()
+
+                  req = urllib.request.Request(
+                      "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+                      data=body,
+                      headers={
+                          "Content-Type": "application/json",
+                          "Authorization": f"Bearer {os.environ['GEMINI_API_KEY']}"
+                      }
+                  )
+
+                  try:
+                      resp = urllib.request.urlopen(req, timeout=60)
+                      data = json.loads(resp.read())
+                      analysis = data["choices"][0]["message"]["content"]
+                  except Exception as e:
+                      analysis = f"API call failed: {e}\n\nRaw findings:\n{readable}"
+
+                  print("=" * 60)
+                  print("\U0001F916 AI SECURITY ANALYST — RISK ASSESSMENT")
+                  print("=" * 60)
+                  print()
+                  print(analysis)
+                  print()
+                  print("=" * 60)
+
+                  m = re.search(r"VERDICT\W*(PASS|WARN|FAIL)", analysis.upper())
+                  verdict = m.group(1) if m else "UNKNOWN"
+                  for name, value in [("risk_assessment", analysis), ("verdict", verdict)]:
+                      with open(f"/tmp/{name}", "w") as f:
+                          f.write(value)
+                  PYEOF
+                  # Harness reads Run step outputs from shell variables, not $DRONE_OUTPUT
+                  RISK_ASSESSMENT="$(cat /tmp/risk_assessment 2>/dev/null || echo "No findings received from security scan.")"
+                  VERDICT="$(cat /tmp/verdict 2>/dev/null || echo PASS)"
+                  FINDINGS_COUNT="${SCAN_FINDINGS_COUNT:-0}"
+                envVariables:
+                  GEMINI_API_KEY: <+secrets.getValue("gemini_api_key_seanc")>
+                  SCAN_FINDINGS: <+stages.security_scan.spec.execution.steps.run_semgrep.output.outputVariables.FINDINGS_SUMMARY>
+                  SCAN_FINDINGS_COUNT: <+stages.security_scan.spec.execution.steps.run_semgrep.output.outputVariables.FINDINGS_COUNT>
+                outputVariables:
+                  - name: RISK_ASSESSMENT
+                  - name: VERDICT
+                  - name: FINDINGS_COUNT
+                resources:
+                  limits:
+                    memory: 256Mi
+                    cpu: "0.5"
+  identifier: AI_Security_Analyst
+  description: AI-powered SAST findings analysis. Reads scan results and produces a risk assessment with severity, business impact, and remediation guidance.
+  tags:
+    ai: ""
+    security: ""
+    sast: ""
+  versionLabel: "1.0"
+  icon: data:image/png;base64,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
+

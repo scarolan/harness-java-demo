@@ -89,7 +89,7 @@ pipeline:
                       semgrep scan --config /harness/.semgrep.yml --metrics off --sarif --output /harness/semgrep.sarif /harness/app
                       echo "SARIF output:"
                       python3 -c "
-                      import json, os
+                      import json
                       with open('/harness/semgrep.sarif') as f:
                           d = json.load(f)
                       rules = {r['id']: r for r in d.get('runs',[{}])[0].get('tool',{}).get('driver',{}).get('rules',[])}
@@ -111,13 +111,14 @@ pipeline:
                           if help_text:
                               findings.append(f'    Help: {help_text[:200]}')
                       summary = chr(10).join(findings)
-                      env_file = os.environ.get('DRONE_OUTPUT')
-                      if env_file:
-                          with open(env_file, 'a') as ef:
-                              safe = summary.replace(chr(10), ' | ')
-                              ef.write(f'FINDINGS_SUMMARY={safe}\n')
-                              ef.write(f'FINDINGS_COUNT={len(results)}\n')
+                      with open('/tmp/findings_summary', 'w') as f:
+                          f.write(summary.replace(chr(10), ' | '))
+                      with open('/tmp/findings_count', 'w') as f:
+                          f.write(str(len(results)))
                       "
+                      # Harness reads Run step outputs from shell variables, not $DRONE_OUTPUT
+                      FINDINGS_SUMMARY="$(cat /tmp/findings_summary)"
+                      FINDINGS_COUNT="$(cat /tmp/findings_count)"
                     outputVariables:
                       - name: FINDINGS_SUMMARY
                       - name: FINDINGS_COUNT
