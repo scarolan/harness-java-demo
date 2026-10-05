@@ -212,6 +212,7 @@ pipeline:
                         approvalMessage: "✅ Dev deploy and smoke tests passed. Approve promotion to production?"
                         approvers:
                           userGroups:
+                            - org.release_managers
                             - _project_all_users
     - stage:
         name: Deploy to Prod
