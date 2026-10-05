@@ -63,7 +63,7 @@ template:
                   body = json.dumps({
                       "model": "gemini-flash-latest",
                       "messages": [{"role": "user", "content": prompt}],
-                      "max_completion_tokens": 1024
+                      "max_completion_tokens": 4096
                   }).encode()
 
                   req = urllib.request.Request(
