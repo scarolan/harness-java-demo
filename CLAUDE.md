@@ -196,3 +196,15 @@ the platform rejects it.
 - Don't change org-level template identifiers or version labels without checking `harness-account-bootstrap`
 - Don't commit secrets, tokens, or credentials
 - Don't break the cross-stage variable passing between Security Scan and AI Security Analyst
+
+## Harness CLI and API (scdemo)
+
+This repo's Harness entities live in the **scdemo** account (`scdemo.harness.io`, account
+`MmFlOTM0MmQtYTIxOC00Nz`, org `acme_corp`).
+
+- **Always pass `--profile scdemo` to the `harness` CLI**, for example
+  `harness --profile scdemo list pipeline --org acme_corp --project web_apps`. The CLI ignores
+  `HARNESS_PROFILE`, and without the flag it uses the `default` profile, the shared SE sandbox.
+- **For API calls, read the PAT from the `[scdemo]` section of `~/.harness/credentials`**
+  (the value is quoted). The `HARNESS_PAT` and `HARNESS_API_KEY` that `~/.config/secrets.env`
+  exports belong to the sandbox and won't authenticate against scdemo.
