@@ -3,7 +3,7 @@ set -euo pipefail
 
 # Verifies that required org-level stage templates exist.
 # This is a READ-ONLY check — it does NOT create or modify templates.
-# If templates are missing, contact a senior SE to run: scripts/publish-templates.sh
+# If templates are missing, apply harness-account-bootstrap: it owns all org-level templates.
 
 if [ ! -f ".env" ]; then
   echo "ERROR: .env not found — run scripts/setup.sh first"
@@ -53,11 +53,9 @@ if [ $MISSING -gt 0 ]; then
   echo "ERROR: $MISSING required template(s) missing from org '$ORG_ID'."
   echo ""
   echo "These templates must exist at the org level before demo-builder can work."
-  echo "Ask a senior SE or admin to run:"
+  echo "They are defined in harness-account-bootstrap (modules/organization/main.tf). Apply it:"
   echo ""
-  echo "  ./scripts/publish-templates.sh"
-  echo ""
-  echo "The local source of truth is in .harness/stages/*/template.yaml"
+  echo "  cd ../harness-account-bootstrap && terraform plan && terraform apply"
   exit 1
 fi
 

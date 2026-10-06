@@ -1,26 +1,18 @@
-# Teardown manifest — lists all Harness entities created for this demo.
-# scripts/teardown.sh reads this to clean up. Update it as you create entities.
-
-triggers:
-  - on_push_main
-    pipeline: java_demo
+# Teardown manifest — the Harness entities this demo owns. scripts/teardown.sh deletes exactly these.
+#
+# Never list shared resources here. The dev/prod/staging environments come from
+# harness-account-bootstrap and every web_apps demo deploys through them; org-level connectors,
+# secrets, templates, and the HAR registry are bootstrap-managed too. teardown.sh skips
+# environments even if they are listed.
 
 pipelines:
   - java_demo
 
 infrastructures:
-  - rancher_desktop_seanc
+  - java_demo_dev_infra
     env: dev
-  - rancher_desktop_seanc_prod
+  - java_demo_prod_infra
     env: prod
 
-environments:
-  - dev
-  - prod
-
 services:
-  - demo_app
-
-connectors:
-  - harness_code
-  - docker_hub_public
+  - java_demo

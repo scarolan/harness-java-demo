@@ -139,7 +139,7 @@ else
     if ./scripts/check-templates.sh &>/dev/null 2>&1; then
       pass "org-level stage templates present"
     else
-      fail "required stage templates missing from org — ask admin to run: scripts/publish-templates.sh"
+      fail "required stage templates missing from org — they come from harness-account-bootstrap (terraform apply there)"
     fi
   fi
 fi

@@ -25,15 +25,33 @@ if [ -z "$PROJECT" ]; then
   exit 1
 fi
 
+NAMESPACE_PROD="${PROD_NAMESPACE:-${NAMESPACE}-prod}"
+MANIFEST=".harness/teardown-manifest.yaml"
+
 echo "  Org:       $ORG"
 echo "  Project:   $PROJECT"
-echo "  Namespace: $NAMESPACE"
+echo ""
+echo "This will delete:"
+echo "  k8s namespaces: $NAMESPACE, $NAMESPACE_PROD"
+if [ -f "$MANIFEST" ]; then
+  echo "  Harness entities listed in $MANIFEST:"
+  grep -v -E '^\s*(#|$)' "$MANIFEST" | sed 's/^/    /'
+  if grep -q -E '^environments?:' "$MANIFEST"; then
+    echo "  (except environments: those are shared and always skipped)"
+  fi
+fi
+echo ""
+if [ "${1:-}" != "--yes" ]; then
+  read -rp "Type 'yes' to continue: " CONFIRM || CONFIRM=""
+  if [ "$CONFIRM" != "yes" ]; then
+    echo "Aborted, nothing deleted."
+    exit 1
+  fi
+fi
 echo ""
 
 # --- Kubernetes teardown ---
 echo "--- Kubernetes ---"
-
-NAMESPACE_PROD="${PROD_NAMESPACE:-${NAMESPACE}-prod}"
 
 if command -v kubectl &>/dev/null && timeout 5 kubectl cluster-info &>/dev/null 2>&1; then
   for NS in "$NAMESPACE" "$NAMESPACE_PROD"; do
@@ -61,7 +79,8 @@ echo "--- Harness ---"
 ACCOUNT="${ACCOUNT_ID_ORIG:-}"
 TOKEN=""
 
-harness_force_delete_api() {
+# No forceDelete: Harness then refuses to delete anything another entity still references
+harness_delete_api() {
   local resource="$1"
   local id="$2"
   local extra_params="${3:-}"
@@ -78,12 +97,11 @@ harness_force_delete_api() {
     service)        api_path="servicesV2/$id" ;;
     connector)      api_path="connectors/$id" ;;
     infrastructure) api_path="infrastructures/$id" ;;
-    environment)    api_path="environmentsV2/$id" ;;
     pipeline)       api_path="pipelines/$id" ;;
     *)              return 1 ;;
   esac
 
-  local url="https://scdemo.harness.io/ng/api/${api_path}?accountIdentifier=${ACCOUNT}&orgIdentifier=${ORG}&projectIdentifier=${PROJECT}&forceDelete=true${extra_params}"
+  local url="https://scdemo.harness.io/ng/api/${api_path}?accountIdentifier=${ACCOUNT}&orgIdentifier=${ORG}&projectIdentifier=${PROJECT}${extra_params}"
   local resp
   resp=$(curl -s -X DELETE "$url" -H "x-api-key: ${TOKEN}" 2>/dev/null)
   if echo "$resp" | grep -q '"status":"SUCCESS"'; then
@@ -98,41 +116,42 @@ harness_delete() {
   shift 2
   if harness --profile "$HARNESS_PROFILE" delete "$resource" "$id" --org "$ORG" --project "$PROJECT" --force "$@" &>/dev/null 2>&1; then
     echo "  Deleted $resource: $id"
-  elif harness_force_delete_api "$resource" "$id" ""; then
-    echo "  Deleted $resource: $id (force via API)"
+  elif harness_delete_api "$resource" "$id" ""; then
+    echo "  Deleted $resource: $id (via API)"
   else
-    echo "  $resource '$id' not found or already deleted, skipping."
+    echo "  Could not delete $resource '$id' (not found, or still referenced by something else), skipping."
   fi
 }
-
-# Read the manifest of Harness entities to tear down
-MANIFEST=".harness/teardown-manifest.yaml"
 
 if [ -f "$MANIFEST" ]; then
   echo "Reading teardown manifest: $MANIFEST"
   echo ""
 
-  # Delete in reverse dependency order: triggers → pipelines → infra → environments → services → connectors → secrets
-  for resource in trigger pipeline infrastructure environment service connector secret; do
+  if grep -q -E '^environments?:' "$MANIFEST"; then
+    echo "  Skipping environments: harness-account-bootstrap manages them and every demo in the project uses them."
+  fi
+
+  # Delete in reverse dependency order: triggers → pipelines → infra → services → connectors → secrets
+  for resource in trigger pipeline infrastructure service connector secret; do
     # Parse identifiers from the manifest (simple grep-based, one per line under each resource header)
-    ids=$(sed -n "/^${resource}s\\?:/,/^[a-z]/p" "$MANIFEST" | grep '^ *- ' | sed 's/^ *- //')
+    ids=$(sed -n "/^${resource}s\\?:/,/^[a-z]/p" "$MANIFEST" | grep '^ *- ' | sed 's/^ *- //' || true)
     for id in $ids; do
       if [ "$resource" = "infrastructure" ]; then
         # Infrastructure requires --env flag — parse from manifest
-        env_id=$(sed -n "/^${resource}s\\?:/,/^[a-z]/p" "$MANIFEST" | grep -A1 "^ *- $id" | grep 'env:' | sed 's/.*env: *//')
+        env_id=$(sed -n "/^${resource}s\\?:/,/^[a-z]/p" "$MANIFEST" | grep -A1 "^ *- $id" | grep 'env:' | sed 's/.*env: *//' || true)
         env_id="${env_id:-dev}"
         if ! harness --profile "$HARNESS_PROFILE" delete "$resource" "$id" --org "$ORG" --project "$PROJECT" --env "$env_id" --force &>/dev/null 2>&1; then
-          if harness_force_delete_api "$resource" "$id" "&environmentIdentifier=${env_id}"; then
-            echo "  Deleted $resource: $id (force via API)"
+          if harness_delete_api "$resource" "$id" "&environmentIdentifier=${env_id}"; then
+            echo "  Deleted $resource: $id (via API)"
           else
-            echo "  $resource '$id' not found or already deleted, skipping."
+            echo "  Could not delete $resource '$id' (not found, or still referenced by something else), skipping."
           fi
         else
           echo "  Deleted $resource: $id"
         fi
       elif [ "$resource" = "trigger" ]; then
         # Trigger uses pipeline/trigger_id format
-        pipeline_id=$(sed -n "/^${resource}s\\?:/,/^[a-z]/p" "$MANIFEST" | grep -A1 "^ *- $id" | grep 'pipeline:' | sed 's/.*pipeline: *//')
+        pipeline_id=$(sed -n "/^${resource}s\\?:/,/^[a-z]/p" "$MANIFEST" | grep -A1 "^ *- $id" | grep 'pipeline:' | sed 's/.*pipeline: *//' || true)
         pipeline_id="${pipeline_id:-demo_deploy}"
         harness_delete "$resource" "${pipeline_id}/${id}"
       else
@@ -154,14 +173,10 @@ else
   echo "  infrastructures:"
   echo "    - local_k8s"
   echo "      env: dev"
-  echo "  environments:"
-  echo "    - dev"
   echo "  services:"
   echo "    - demo_app"
-  echo "  connectors:"
-  echo "    - k8s_local"
-  echo "  secrets:"
-  echo "    - docker_registry_cred"
+  echo ""
+  echo "Only list entities this demo owns. Never list environments or org-level resources."
   echo ""
 fi
 
@@ -184,7 +199,7 @@ echo ""
 # --- Repo teardown (optional) ---
 echo "--- Repository ---"
 
-REPO_NAME=$(basename "$(pwd)")
+REPO_NAME="${REPO_NAME:-$(basename "$(pwd)")}"
 echo "To also delete the Harness Code repo:"
 echo "  harness --profile $HARNESS_PROFILE delete repository $REPO_NAME --org $ORG --project $PROJECT"
 echo ""
