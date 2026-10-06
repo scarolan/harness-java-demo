@@ -7,6 +7,9 @@ image:
   tag: latest
   pullPolicy: IfNotPresent
 
+# Harness fills this from <+artifacts.primary.imagePullSecret> at deploy time
+dockercfg: ""
+
 service:
   type: ClusterIP
   port: 80

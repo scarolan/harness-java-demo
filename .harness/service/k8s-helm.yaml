@@ -32,6 +32,7 @@ service:
                     image:
                       repository: ${IMAGE_REPO}
                       tag: <+artifact.tag>
+                    dockercfg: <+artifacts.primary.imagePullSecret>
       artifacts:
         primary:
           primaryArtifactRef: demo_image

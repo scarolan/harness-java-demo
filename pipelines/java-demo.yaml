@@ -51,9 +51,9 @@ pipeline:
                       identifier: build_push
                       type: BuildAndPushDockerRegistry
                       spec:
-                        connectorRef: org.dockerhub
-                        repo: carolanio/harness-java-demo
-                        cacheRepo: carolanio/harness-java-demo/cache
+                        connectorRef: org.harness_artifact_registry
+                        repo: scdemo.harness.io/oci/docker/harness-java-demo
+                        cacheRepo: scdemo.harness.io/oci/docker/harness-java-demo/cache
                   - step:
                       identifier: aqua_trivy_scan
                       type: Run

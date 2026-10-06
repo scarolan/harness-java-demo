@@ -19,7 +19,7 @@ Pipeline Studio and pre-baked execution results — they never execute pipelines
 
 | # | Stage | Type | Template | What it does |
 |---|-------|------|----------|-------------|
-| 1 | Build and Test | CI | `org.demo_build_and_test` v1 | Maven build, Docker push to DockerHub, Trivy scan |
+| 1 | Build and Test | CI | `org.demo_build_and_test` v1 | Maven build, Docker push to Harness Artifact Registry, Trivy scan |
 | 2 | Security Scan | SecurityTests | (inline) | Semgrep SAST scan, exports findings as output variables |
 | 3 | AI Security Analyst | CI | `org.AI_Security_Analyst` 1.0 | Reads findings from stage 2, calls Gemini API for risk assessment |
 | 4 | Deploy to Dev | Deployment | `org.demo_deploy_k8s` v1 | Rolling deploy to `java-demo-dev` namespace + smoke test |
@@ -60,7 +60,7 @@ AEs walk through Pipeline Studio and completed executions. They do not run pipel
 
 This repo follows the bootstrap pattern from `harness-account-bootstrap`:
 
-- **Org-level (managed by bootstrap):** connectors (`org.k8s_local`, `org.dockerhub`, `org.dockerhub_public`), stage templates, secrets, RBAC roles, governance policies
+- **Org-level (managed by bootstrap):** connectors (`org.k8s_local`, `org.harness_artifact_registry`, `org.dockerhub_public`), the `docker` artifact registry, stage templates, secrets, RBAC roles, governance policies
 - **Project-level (managed here or via demo setup):** services, environments, infrastructure definitions, pipelines, triggers
 - **Do NOT create or modify org-level resources from this repo.** If an org-level template or connector needs changes, do it in `harness-account-bootstrap`.
 
@@ -75,15 +75,24 @@ This repo follows the bootstrap pattern from `harness-account-bootstrap`:
 | Infra def (dev) | `java_demo_dev_infra` | project |
 | Infra def (prod) | `java_demo_prod_infra` | project |
 | Connector (k8s) | `org.k8s_local` | org |
-| Connector (DockerHub push) | `org.dockerhub` | org |
-| Connector (DockerHub pull) | `org.dockerhub_public` | org |
+| Connector (HAR push/pull) | `org.harness_artifact_registry` | org |
+| Connector (DockerHub public pulls) | `org.dockerhub_public` | org |
+| Artifact registry (Docker) | `docker` | org |
 | Template (build) | `org.demo_build_and_test` v1 | org |
 | Template (deploy) | `org.demo_deploy_k8s` v1 | org |
 | Template (approval) | `org.demo_approval` v1 | org |
 | Template (AI analyst) | `org.AI_Security_Analyst` 1.0 | org |
 | Secret (Gemini API key) | `gemini_api_key_seanc` | project |
 
-**Container images go to DockerHub** (`carolanio/harness-java-demo`), not Harness Artifact Registry.
+**Container images go to Harness Artifact Registry**: `scdemo.harness.io/oci/docker/harness-java-demo`
+(the org-level `docker` registry).
+
+- The Docker host is the account's vanity host, with `oci` where the account ID would be. `pkg.harness.io`
+  rejects this account with "license not found".
+- The service's `imagePath` is relative to the connector URL (`https://scdemo.harness.io`):
+  `oci/docker/harness-java-demo`. The Build and Push `repo` and the Helm `image.repository` use the full path.
+- Harness creates the pod pull secret at deploy time from `<+artifacts.primary.imagePullSecret>` (the
+  `dockercfg` value in the service's values override). Nothing needs to exist in the cluster beforehand.
 
 ## Pipeline storage: REMOTE on Harness Code
 
