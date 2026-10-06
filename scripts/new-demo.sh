@@ -82,7 +82,7 @@ echo ""
 
 # Step 1: Create the repo in Harness Code
 echo "Creating repo in Harness Code..."
-harness create repo "$NAME" --org "$ORG" --project "$PROJECT"
+harness --profile "$HARNESS_PROFILE" create repo "$NAME" --org "$ORG" --project "$PROJECT"
 
 # Step 2: Clone the template locally
 echo "Cloning template..."

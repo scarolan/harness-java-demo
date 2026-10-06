@@ -130,6 +130,6 @@ echo "  3. Commit and push:            git add -A && git commit -m 'Add demo app
 echo "  4. Run validation:             ./scripts/validate.sh"
 echo "  5. Create Harness entities:    see .harness/README.md for envsubst commands"
 echo "  6. Apply the pipeline:         ./scripts/apply-pipeline.sh"
-echo "  7. Execute the pipeline:       harness execute pipeline demo_deploy --org \$ORG_ID --project \$PROJECT_ID --input-file -"
+echo "  7. Execute the pipeline:       harness --profile $HARNESS_PROFILE execute pipeline demo_deploy --org \$ORG_ID --project \$PROJECT_ID --input-file -"
 echo "  8. View the deployed app:      ./scripts/port-forward.sh dev"
 echo "  9. View both envs:             ./scripts/port-forward.sh both"

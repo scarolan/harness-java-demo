@@ -33,7 +33,7 @@ echo ""
 # --- Kubernetes teardown ---
 echo "--- Kubernetes ---"
 
-NAMESPACE_PROD="${NAMESPACE}-prod"
+NAMESPACE_PROD="${PROD_NAMESPACE:-${NAMESPACE}-prod}"
 
 if command -v kubectl &>/dev/null && timeout 5 kubectl cluster-info &>/dev/null 2>&1; then
   for NS in "$NAMESPACE" "$NAMESPACE_PROD"; do
@@ -67,7 +67,7 @@ harness_force_delete_api() {
   local extra_params="${3:-}"
 
   if [ -z "$TOKEN" ]; then
-    TOKEN=$(harness auth token 2>/dev/null || echo "")
+    TOKEN=$(harness --profile "$HARNESS_PROFILE" auth token 2>/dev/null || echo "")
   fi
   if [ -z "$TOKEN" ] || [ -z "$ACCOUNT" ]; then
     return 1
@@ -96,7 +96,7 @@ harness_delete() {
   local resource="$1"
   local id="$2"
   shift 2
-  if harness delete "$resource" "$id" --org "$ORG" --project "$PROJECT" --force "$@" &>/dev/null 2>&1; then
+  if harness --profile "$HARNESS_PROFILE" delete "$resource" "$id" --org "$ORG" --project "$PROJECT" --force "$@" &>/dev/null 2>&1; then
     echo "  Deleted $resource: $id"
   elif harness_force_delete_api "$resource" "$id" ""; then
     echo "  Deleted $resource: $id (force via API)"
@@ -121,7 +121,7 @@ if [ -f "$MANIFEST" ]; then
         # Infrastructure requires --env flag — parse from manifest
         env_id=$(sed -n "/^${resource}s\\?:/,/^[a-z]/p" "$MANIFEST" | grep -A1 "^ *- $id" | grep 'env:' | sed 's/.*env: *//')
         env_id="${env_id:-dev}"
-        if ! harness delete "$resource" "$id" --org "$ORG" --project "$PROJECT" --env "$env_id" --force &>/dev/null 2>&1; then
+        if ! harness --profile "$HARNESS_PROFILE" delete "$resource" "$id" --org "$ORG" --project "$PROJECT" --env "$env_id" --force &>/dev/null 2>&1; then
           if harness_force_delete_api "$resource" "$id" "&environmentIdentifier=${env_id}"; then
             echo "  Deleted $resource: $id (force via API)"
           else
@@ -186,6 +186,6 @@ echo "--- Repository ---"
 
 REPO_NAME=$(basename "$(pwd)")
 echo "To also delete the Harness Code repo:"
-echo "  harness delete repository $REPO_NAME --org $ORG --project $PROJECT"
+echo "  harness --profile $HARNESS_PROFILE delete repository $REPO_NAME --org $ORG --project $PROJECT"
 echo ""
 echo "=== Teardown complete ==="

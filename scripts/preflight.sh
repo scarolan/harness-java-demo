@@ -111,7 +111,7 @@ if ! command -v harness &>/dev/null; then
   fail "harness CLI not installed, skipping auth checks"
 else
   # Check if authenticated by trying a simple list command
-  if timeout 10 harness list project --org acme_corp --json &>/dev/null 2>&1; then
+  if timeout 10 harness --profile "$HARNESS_PROFILE" list project --org acme_corp --json &>/dev/null 2>&1; then
     pass "authenticated and can list projects"
   else
     fail "harness CLI not authenticated or cannot reach Harness SaaS"
@@ -126,7 +126,7 @@ else
     PROJECT="${PROJECT_ID:-}"
     ORG="${ORG_ID:-acme_corp}"
     if [ -n "$PROJECT" ]; then
-      if timeout 10 harness get secret harness_code_pat --org "$ORG" --project "$PROJECT" &>/dev/null 2>&1; then
+      if timeout 10 harness --profile "$HARNESS_PROFILE" get secret harness_code_pat --org "$ORG" --project "$PROJECT" &>/dev/null 2>&1; then
         pass "harness_code_pat secret exists"
       else
         warn "harness_code_pat secret not found in $ORG/$PROJECT — needed for connectors"
