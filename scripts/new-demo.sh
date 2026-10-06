@@ -7,7 +7,8 @@ set -euo pipefail
 # Harness CLI profile in ~/.harness (scdemo = current account). Override with HARNESS_PROFILE=<name>.
 export HARNESS_PROFILE="${HARNESS_PROFILE:-scdemo}"
 
-TEMPLATE_REPO="https://gitprod4.harness.io/MmFlOTM0MmQtYTIxOC00Nz/acme_corp/web_apps/demo_builder.git"
+# demo-builder is shared with other SEs and lives in the SE sandbox
+TEMPLATE_REPO="https://git.harness.io/EeRjnXTnS4GrLG5VNNJZUw/sandbox/harness_demo_seanc/demo-builder.git"
 
 usage() {
   cat <<EOF
