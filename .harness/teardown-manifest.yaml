@@ -23,5 +23,4 @@ services:
 
 connectors:
   - harness_code
-  - harness_artifact_registry
   - docker_hub_public

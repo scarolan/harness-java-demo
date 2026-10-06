@@ -28,7 +28,6 @@ pipeline:
                   - step:
                       identifier: run_tests
                       type: Run
-                      timeout: 20m
                       spec:
                         connectorRef: org.dockerhub_public
                         image: maven:3.9-eclipse-temurin-21
@@ -51,7 +50,6 @@ pipeline:
                   - step:
                       identifier: build_push
                       type: BuildAndPushDockerRegistry
-                      timeout: 25m
                       spec:
                         connectorRef: ${DOCKER_CONNECTOR}
                         repo: ${IMAGE_REPO}
@@ -164,12 +162,10 @@ pipeline:
                     spec:
                       artifacts:
                         primary:
-                          primaryArtifactRef: demo_image
                           sources:
                             - identifier: demo_image
                               type: DockerRegistry
                               spec:
-                                imagePath: ${IMAGE_PATH}
                                 tag: build-<+pipeline.sequenceId>
               environment:
                 environmentRef: ${ENV_REF}
@@ -240,17 +236,15 @@ pipeline:
                     spec:
                       artifacts:
                         primary:
-                          primaryArtifactRef: demo_image
                           sources:
                             - identifier: demo_image
                               type: DockerRegistry
                               spec:
-                                imagePath: ${IMAGE_PATH}
                                 tag: build-<+pipeline.sequenceId>
               environment:
                 environmentRef: prod
                 infrastructureDefinitions:
-                  - identifier: ${INFRA_DEF}_prod
+                  - identifier: ${INFRA_DEF_PROD}
               execution:
                 steps:
                   - step:
@@ -261,7 +255,7 @@ pipeline:
                           type: Inline
                           spec:
                             script: |
-                              SVC_URL="http://demo-app.${DEMO_NAMESPACE}-prod.svc.cluster.local"
+                              SVC_URL="http://demo-app.${PROD_NAMESPACE}.svc.cluster.local"
                               echo "Waiting for service to be ready..."
                               for i in $(seq 1 10); do
                                 if curl -sf "$SVC_URL/health" | grep -q '"status":"healthy"'; then

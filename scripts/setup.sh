@@ -42,23 +42,25 @@ if [ ! -f ".env" ]; then
   read -rp "Demo namespace [demo-${USER:-demo}]: " DEMO_NAMESPACE
   DEMO_NAMESPACE="${DEMO_NAMESPACE:-demo-${USER:-demo}}"
 
-  # Default image repo using Harness Artifact Registry
   # ACCOUNT_ID_ORIG: original case (needed for gitprod4.harness.io URLs)
-  # ACCOUNT_ID: lowercased (needed for Docker/OCI image paths — spec requires all-lowercase)
-  ACCOUNT_ID_ORIG=$(harness get account --json 2>/dev/null | python3 -c "import json,sys; print(json.load(sys.stdin).get('identifier','ACCOUNT_ID'))" 2>/dev/null || echo "ACCOUNT_ID")
+  # ACCOUNT_ID: lowercased copy for templates that need a Docker/OCI-safe account ID
+  ACCOUNT_ID_ORIG=$(harness --profile "$HARNESS_PROFILE" get account --json 2>/dev/null | python3 -c "import json,sys; print(json.load(sys.stdin).get('identifier','ACCOUNT_ID'))" 2>/dev/null || echo "ACCOUNT_ID")
   ACCOUNT_ID=$(echo "$ACCOUNT_ID_ORIG" | tr '[:upper:]' '[:lower:]')
-  DEFAULT_IMAGE_REPO="pkg.harness.io/${ACCOUNT_ID}/${ORG_ID}/${PROJECT_ID}/${REPO_NAME}"
+
+  # Images go to the org-level "docker" registry in Harness Artifact Registry. Its Docker host is the
+  # account's own host with "oci" in the path; pkg.harness.io rejects this account.
+  REGISTRY_HOST=$(harness --profile "$HARNESS_PROFILE" auth status --json 2>/dev/null | python3 -c "import json,sys,urllib.parse; print(urllib.parse.urlparse(json.load(sys.stdin)['APIUrl']).hostname)" 2>/dev/null || echo "scdemo.harness.io")
+  DEFAULT_IMAGE_REPO="${REGISTRY_HOST}/oci/docker/${REPO_NAME}"
 
   read -rp "Image repo [${DEFAULT_IMAGE_REPO}]: " IMAGE_REPO
   IMAGE_REPO="${IMAGE_REPO:-$DEFAULT_IMAGE_REPO}"
 
-  # IMAGE_PATH is the relative path (no hostname) — used in service artifact imagePath
-  # The connector already has https://pkg.harness.io as its URL, so imagePath is relative to that
-  IMAGE_PATH="${ACCOUNT_ID}/${ORG_ID}/${PROJECT_ID}/${REPO_NAME}"
+  # The service artifact's imagePath is relative to the connector URL, so it drops the host
+  IMAGE_PATH="${IMAGE_REPO#*/}"
 
   cat > .env <<ENVEOF
 # Harness identifiers
-# ACCOUNT_ID: lowercase (for container image paths — Docker/OCI requires lowercase)
+# ACCOUNT_ID: lowercase copy (Docker/OCI-safe)
 # ACCOUNT_ID_ORIG: original case (for gitprod4.harness.io URLs)
 ACCOUNT_ID=${ACCOUNT_ID}
 ACCOUNT_ID_ORIG=${ACCOUNT_ID_ORIG}
@@ -69,21 +71,23 @@ PROJECT_ID=${PROJECT_ID}
 REPO_NAME=${REPO_NAME}
 
 # Pipeline references
-K8S_CONNECTOR=k8s_local
-DOCKER_CONNECTOR=harness_artifact_registry
+K8S_CONNECTOR=org.k8s_local
+DOCKER_CONNECTOR=org.harness_artifact_registry
 SERVICE_REF=demo_app
 ENV_REF=dev
 INFRA_DEF=${DEMO_NAMESPACE//-/_}
+INFRA_DEF_PROD=${DEMO_NAMESPACE//-/_}_prod
 
 # Container image — Harness Artifact Registry
 # IMAGE_REPO: full path with hostname (for BuildAndPush step)
 # IMAGE_PATH: relative path without hostname (for service artifact imagePath)
-# The connector has dockerRegistryUrl: https://pkg.harness.io so imagePath is relative to that
+# org.harness_artifact_registry points at https://${REGISTRY_HOST}, so imagePath is relative to that
 IMAGE_REPO=${IMAGE_REPO}
 IMAGE_PATH=${IMAGE_PATH}
 
 # Namespace for k8s deployments
 DEMO_NAMESPACE=${DEMO_NAMESPACE}
+PROD_NAMESPACE=${DEMO_NAMESPACE}-prod
 RELEASE_NAME=demo-app
 ENVEOF
 
@@ -108,35 +112,12 @@ else
   echo "  namespace $NAMESPACE created ✓"
 fi
 
-NAMESPACE_PROD="${NAMESPACE}-prod"
+NAMESPACE_PROD="${PROD_NAMESPACE:-${NAMESPACE}-prod}"
 if timeout 5 kubectl get namespace "$NAMESPACE_PROD" &>/dev/null 2>&1; then
   echo "  namespace $NAMESPACE_PROD exists ✓"
 else
   kubectl create namespace "$NAMESPACE_PROD"
   echo "  namespace $NAMESPACE_PROD created ✓"
-fi
-
-# --- Create image pull secrets for Harness Artifact Registry ---
-REGISTRY_USER=$(harness auth status --json 2>/dev/null | python3 -c "import json,sys; d=json.load(sys.stdin); print(d.get('CurrentUser',{}).get('data',{}).get('email',''))" 2>/dev/null || echo "")
-REGISTRY_PAT=$(grep -A2 "^\[${HARNESS_PROFILE}\]" ~/.harness/credentials 2>/dev/null | grep 'pat_token' | sed 's/.*"\(.*\)"/\1/' || echo "")
-
-if [ -n "$REGISTRY_USER" ] && [ -n "$REGISTRY_PAT" ]; then
-  for NS in "$NAMESPACE" "$NAMESPACE_PROD"; do
-    if kubectl get secret harness-registry -n "$NS" &>/dev/null 2>&1; then
-      echo "  image pull secret in $NS exists ✓"
-    else
-      kubectl create secret docker-registry harness-registry \
-        --docker-server=pkg.harness.io \
-        --docker-username="$REGISTRY_USER" \
-        --docker-password="$REGISTRY_PAT" \
-        -n "$NS" &>/dev/null
-      echo "  image pull secret in $NS created ✓"
-    fi
-  done
-else
-  echo "  WARNING: Could not create image pull secrets (missing credentials)"
-  echo "  Pods won't be able to pull from pkg.harness.io without them."
-  echo "  Fix: kubectl create secret docker-registry harness-registry --docker-server=pkg.harness.io --docker-username=<email> --docker-password=<pat> -n $NAMESPACE"
 fi
 
 echo ""

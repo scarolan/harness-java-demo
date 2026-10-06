@@ -115,7 +115,8 @@ Harness engineering.
 ## How to make pipeline changes
 
 1. Edit `pipelines/java-demo.yaml` (resolved) and `pipelines/deploy-templated.yaml` (templated)
-2. Keep both files in sync
+2. Keep both files in sync: `./scripts/validate.sh` renders the templated file with `.env` and fails,
+   showing the diff, if it doesn't match `java-demo.yaml`
 3. `git add`, `git commit`, `git push` — the remote is Harness Code at gitprod4.harness.io
 4. The pipeline automatically picks up the new YAML on next run
 5. Do NOT try to save via the Harness UI (80scm bug)

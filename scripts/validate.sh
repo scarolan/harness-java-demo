@@ -67,8 +67,8 @@ if [ -f "$SERVICE_YAML" ]; then
     pass "Artifact source has both imagePath and tag"
     # Check imagePath doesn't include the registry hostname (connector already has it)
     IMG_PATH=$(echo "$RENDERED" | grep "imagePath:" | head -1 | awk '{print $2}')
-    if echo "$IMG_PATH" | grep -q "^pkg\.harness\.io"; then
-      fail "Service imagePath includes hostname (pkg.harness.io/...) — must be relative path only. Use \${IMAGE_PATH} not \${IMAGE_REPO}"
+    if echo "$IMG_PATH" | grep -qE "^[^/]+\.[^/]+/"; then
+      fail "Service imagePath includes a registry hostname — must be relative to the connector URL. Use \${IMAGE_PATH} not \${IMAGE_REPO}"
     else
       pass "Service imagePath is relative (no hostname)"
     fi
@@ -181,7 +181,7 @@ if [ -n "$PIPELINE_YAML" ] && [ -f "$PIPELINE_YAML" ]; then
   fi
 
   # Image path lowercase check
-  if echo "$RENDERED" | grep -qP 'pkg\.harness\.io/[^/]*[A-Z]'; then
+  if [[ "${IMAGE_REPO:-}${IMAGE_PATH:-}" =~ [A-Z] ]]; then
     fail "Image repo path contains uppercase characters — Docker/OCI spec requires all lowercase"
   else
     pass "Image paths are lowercase"
@@ -195,11 +195,24 @@ if [ -n "$PIPELINE_YAML" ] && [ -f "$PIPELINE_YAML" ]; then
   fi
 
   # Check Run steps don't use harness_artifact_registry for pulls
-  RUN_SECTIONS=$(echo "$RENDERED" | grep -B5 "type: Run" | grep "connectorRef:" | awk '{print $2}' || true)
+  RUN_SECTIONS=$(echo "$RENDERED" | grep -A4 "type: Run" | grep "connectorRef:" | awk '{print $2}' || true)
   if [ -n "$RUN_SECTIONS" ] && echo "$RUN_SECTIONS" | grep -q "harness_artifact_registry"; then
     fail "Run step uses harness_artifact_registry — that's for pushing only. Use docker_hub_public for pulling"
   else
     pass "Run steps use correct connector for pulling"
+  fi
+
+  RESOLVED_YAML="pipelines/java-demo.yaml"
+  if [ "$PIPELINE_YAML" = "pipelines/deploy-templated.yaml" ] && [ -f "$RESOLVED_YAML" ]; then
+    # Only ${UPPER_CASE} vars: plain envsubst would also blank shell vars like $SVC_URL in scripts
+    TEMPLATE_VARS=$(grep -oE '\$\{[A-Z0-9_]+\}' "$PIPELINE_YAML" | sort -u | tr '\n' ' ')
+    SYNC_DIFF=$(diff <(envsubst "$TEMPLATE_VARS" < "$PIPELINE_YAML" | sed '/^\s*$/d') <(sed '/^\s*$/d' "$RESOLVED_YAML") || true)
+    if [ -z "$SYNC_DIFF" ]; then
+      pass "$RESOLVED_YAML matches $PIPELINE_YAML rendered with .env"
+    else
+      fail "$RESOLVED_YAML has drifted from $PIPELINE_YAML rendered with .env (< templated, > resolved):"
+      echo "$SYNC_DIFF" | sed 's/^/        /'
+    fi
   fi
 else
   fail "No pipeline YAML found (checked pipelines/deploy-templated.yaml and pipelines/deploy.yaml)"

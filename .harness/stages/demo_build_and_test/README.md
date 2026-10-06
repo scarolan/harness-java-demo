@@ -14,8 +14,8 @@ Every demo pipeline needs this as its first stage. It produces the container ima
 | `run_tests.spec.connectorRef` | Run step | Connector for pulling the test image (`docker_hub_public`) |
 | `run_tests.spec.image` | Run step | Language image for tests (e.g. `golang:1.23`, `node:20`) |
 | `run_tests.spec.command` | Run step | Shell command to run tests |
-| `build_push.spec.connectorRef` | BuildAndPush | Registry connector (`harness_artifact_registry`) |
-| `build_push.spec.repo` | BuildAndPush | Full image repo path (e.g. `pkg.harness.io/acct/org/proj/app`) |
+| `build_push.spec.connectorRef` | BuildAndPush | Registry connector (`org.harness_artifact_registry`) |
+| `build_push.spec.repo` | BuildAndPush | Full image repo path (e.g. `scdemo.harness.io/oci/docker/app`) |
 | `build_push.spec.cacheRepo` | BuildAndPush | Cache repo path (usually `<repo>/cache`) |
 
 ## Image tag

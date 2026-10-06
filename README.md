@@ -34,7 +34,6 @@ smoke testing, and human-in-the-loop approvals.
    set -a; source .env; set +a
    
    envsubst < .harness/connectors/harness-code.yaml | harness create connector --org $ORG_ID --project $PROJECT_ID -f -
-   envsubst < .harness/connectors/harness-artifact-registry.yaml | harness create connector --org $ORG_ID --project $PROJECT_ID -f -
    envsubst < .harness/connectors/docker-hub-public.yaml | harness create connector --org $ORG_ID --project $PROJECT_ID -f -
    
    envsubst < .harness/service/k8s-helm.yaml | harness create service --org $ORG_ID --project $PROJECT_ID -f -
@@ -116,13 +115,15 @@ Teams with no CI/CD who deploy manually, have no approval gates, and ship infreq
 # Run the automated setup script
 ./scripts/setup.sh
 ```
-This creates two namespaces (`demo-scarolan` and `demo-scarolan-prod`), injects image pull secrets for `pkg.harness.io`, and generates your `.env`.
+This creates two namespaces (`demo-scarolan` and `demo-scarolan-prod`) and generates your `.env`.
+No image pull secret is needed in the cluster: Harness builds one from the `org.harness_artifact_registry`
+connector at deploy time (`<+artifacts.primary.imagePullSecret>`).
 
 ### Step 2: Create Harness entities
 ```bash
-# 1. Connectors
+# 1. Connectors (the Artifact Registry connector, org.harness_artifact_registry, is org-level and
+#    comes from harness-account-bootstrap, so there is nothing to create for it here)
 envsubst < .harness/connectors/docker-hub-public.yaml | harness create connector --org acme_corp --project web_apps -f -
-envsubst < .harness/connectors/harness-artifact-registry.yaml | harness create connector --org acme_corp --project web_apps -f -
 envsubst < .harness/connectors/harness-code.yaml | harness create connector --org acme_corp --project web_apps -f -
 
 # 2. Service

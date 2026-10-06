@@ -35,7 +35,7 @@ fi
 # Substitute and write to a temp file
 RENDERED=$(mktemp)
 trap "rm -f $RENDERED" EXIT
-envsubst '${ACCOUNT_ID} ${ACCOUNT_ID_ORIG} ${ORG_ID} ${PROJECT_ID} ${REPO_NAME} ${K8S_CONNECTOR} ${DOCKER_CONNECTOR} ${DEMO_NAMESPACE} ${ENV_REF} ${SERVICE_REF} ${INFRA_DEF} ${IMAGE_REPO} ${IMAGE_PATH} ${RELEASE_NAME}' < "$PIPELINE_FILE" > "$RENDERED"
+envsubst '${ACCOUNT_ID} ${ACCOUNT_ID_ORIG} ${ORG_ID} ${PROJECT_ID} ${REPO_NAME} ${K8S_CONNECTOR} ${DOCKER_CONNECTOR} ${DEMO_NAMESPACE} ${ENV_REF} ${SERVICE_REF} ${INFRA_DEF} ${INFRA_DEF_PROD} ${PROD_NAMESPACE} ${IMAGE_REPO} ${IMAGE_PATH} ${RELEASE_NAME}' < "$PIPELINE_FILE" > "$RENDERED"
 
 # Check for unsubstituted variables
 REMAINING=$(grep -oP '\$\{[A-Z_]+\}' "$RENDERED" || true)
@@ -48,11 +48,9 @@ if [ -n "$REMAINING" ]; then
 fi
 
 # Check for uppercase in image repo paths (Docker/OCI requires lowercase)
-if grep -qP 'pkg\.harness\.io/[^/]*[A-Z]' "$RENDERED"; then
-  echo "ERROR: Image repo path contains uppercase characters."
+if [[ "${IMAGE_REPO:-}${IMAGE_PATH:-}" =~ [A-Z] ]]; then
+  echo "ERROR: IMAGE_REPO or IMAGE_PATH in .env contains uppercase characters."
   echo "  Docker/OCI spec requires all-lowercase repo paths."
-  echo "  Ensure ACCOUNT_ID in .env is lowercase."
-  echo "  Fix: ACCOUNT_ID=$(echo ${ACCOUNT_ID} | tr '[:upper:]' '[:lower:]')"
   exit 1
 fi
 
@@ -64,12 +62,12 @@ echo ""
 # Extract pipeline identifier from the YAML
 PIPELINE_ID=$(grep '^\s*identifier:' "$RENDERED" | head -1 | awk '{print $2}')
 
-if harness get pipeline "$PIPELINE_ID" --org "${ORG_ID:-acme_corp}" --project "${PROJECT_ID}" &>/dev/null 2>&1; then
+if harness --profile "$HARNESS_PROFILE" get pipeline "$PIPELINE_ID" --org "${ORG_ID:-acme_corp}" --project "${PROJECT_ID}" &>/dev/null 2>&1; then
   echo "Pipeline '$PIPELINE_ID' exists, updating..."
-  harness update pipeline "$PIPELINE_ID" --org "${ORG_ID:-acme_corp}" --project "${PROJECT_ID}" -f "$RENDERED"
+  harness --profile "$HARNESS_PROFILE" update pipeline "$PIPELINE_ID" --org "${ORG_ID:-acme_corp}" --project "${PROJECT_ID}" -f "$RENDERED"
 else
   echo "Creating pipeline '$PIPELINE_ID'..."
-  harness create pipeline --org "${ORG_ID:-acme_corp}" --project "${PROJECT_ID}" -f "$RENDERED"
+  harness --profile "$HARNESS_PROFILE" create pipeline --org "${ORG_ID:-acme_corp}" --project "${PROJECT_ID}" -f "$RENDERED"
 fi
 
 echo ""

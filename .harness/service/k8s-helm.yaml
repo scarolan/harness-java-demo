@@ -1,6 +1,7 @@
 service:
-  name: Demo App
+  name: Java Demo
   identifier: ${SERVICE_REF}
+  description: Sample Java web app (Javalin) that the Java Demo pipeline builds, scans, and deploys to dev and prod. Images are stored in Harness Artifact Registry.
   orgIdentifier: ${ORG_ID}
   projectIdentifier: ${PROJECT_ID}
   serviceDefinition:

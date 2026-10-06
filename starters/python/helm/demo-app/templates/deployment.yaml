@@ -14,8 +14,10 @@ spec:
       labels:
         app: demo-app
     spec:
+      {{- if .Values.dockercfg }}
       imagePullSecrets:
-        - name: harness-registry
+        - name: demo-app-dockercfg
+      {{- end }}
       containers:
         - name: {{ .Chart.Name }}
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
