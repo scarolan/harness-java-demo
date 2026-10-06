@@ -2,6 +2,8 @@
 
 Manual approval gate that pauses the pipeline until a human approves.
 
+Org-level template (`org.demo_approval`, version `v1`), defined in `harness-account-bootstrap` (`modules/organization/main.tf`). Change it there and run `terraform apply`.
+
 ## When to use
 
 Place between dev and prod deploy stages to demonstrate governance and "human in the loop" controls. Required by the OPA policy if deploying to a `prod` environment.

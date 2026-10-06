@@ -2,7 +2,7 @@
 
 CI stage that sends the SAST findings from the `security_scan` stage to Gemini and prints a risk assessment: severity, business impact, remediation priority, and fix guidance for each finding, ending with a verdict.
 
-Org-level template (`org.AI_Security_Analyst`, version `1.0`). This file is its source; push changes to the account with the template update API.
+Org-level template (`org.AI_Security_Analyst`, version `1.0`), defined in `harness-account-bootstrap`: the YAML is `modules/organization/templates/ai_security_analyst.yaml`. Change it there and run `terraform apply`.
 
 ## Requirements
 

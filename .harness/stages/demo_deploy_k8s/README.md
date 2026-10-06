@@ -2,6 +2,8 @@
 
 Deployment stage: rolling deploy to a Kubernetes environment with smoke test and automatic rollback on failure.
 
+Org-level template (`org.demo_deploy_k8s`, version `v1`), defined in `harness-account-bootstrap` (`modules/organization/main.tf`). Change it there and run `terraform apply`.
+
 ## When to use
 
 Used twice in the standard demo pipeline — once for dev, once for prod. Can be reused for any K8s environment by changing the inputs.
@@ -11,7 +13,6 @@ Used twice in the standard demo pipeline — once for dev, once for prod. Can be
 | Input | Where | Description |
 |-------|-------|-------------|
 | `service.serviceRef` | Service | Service identifier (usually `demo_app`) |
-| `service.serviceInputs...imagePath` | Artifact | Relative image path (no hostname) |
 | `service.serviceInputs...tag` | Artifact | Image tag (usually `build-<+pipeline.sequenceId>`) |
 | `environment.environmentRef` | Environment | Environment identifier (`dev` or `prod`) |
 | `environment.infrastructureDefinitions` | Infra | Full array: `[{identifier: <id>}]` |
