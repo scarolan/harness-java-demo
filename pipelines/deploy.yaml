@@ -121,7 +121,7 @@ pipeline:
                     shell: Bash
                     onDelegate: true
                     delegateSelectors:
-                      - acme-delegate
+                      - joshua-delegate
                     source:
                       type: Inline
                       spec:
@@ -228,7 +228,7 @@ pipeline:
                     shell: Bash
                     onDelegate: true
                     delegateSelectors:
-                      - acme-delegate
+                      - joshua-delegate
                     source:
                       type: Inline
                       spec:

@@ -20,7 +20,7 @@ spec:
     spec:
       tokenRef: harness_code_pat
   delegateSelectors:
-    - acme-delegate
+    - joshua-delegate
   executeOnDelegate: true
   type: Account
   ignoreTestConnection: true
