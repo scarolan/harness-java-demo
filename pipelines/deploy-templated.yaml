@@ -15,7 +15,7 @@ pipeline:
         identifier: build_and_test
         template:
           templateRef: org.demo_build_and_test
-          versionLabel: v1
+          versionLabel: v2
           templateInputs:
             type: CI
             spec:
@@ -56,9 +56,13 @@ pipeline:
                         cacheRepo: ${IMAGE_REPO}/cache
                   - step:
                       identifier: aqua_trivy_scan
-                      type: Run
+                      type: AquaTrivy
                       spec:
-                        connectorRef: org.dockerhub_public
+                        target:
+                          name: ${SERVICE_REF}
+                        image:
+                          name: ${IMAGE_PATH}
+                          domain: scdemo.harness.io
 
     - stage:
         name: Security Scan

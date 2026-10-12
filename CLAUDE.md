@@ -19,7 +19,7 @@ Pipeline Studio and pre-baked execution results — they never execute pipelines
 
 | # | Stage | Type | Template | What it does |
 |---|-------|------|----------|-------------|
-| 1 | Build and Test | CI | `org.demo_build_and_test` v1 | Maven build, Docker push to Harness Artifact Registry, Trivy scan |
+| 1 | Build and Test | CI | `org.demo_build_and_test` v2 | Maven build, Docker push to Harness Artifact Registry, Aqua Trivy scan of the image |
 | 2 | Security Scan | SecurityTests | (inline) | Semgrep SAST scan, exports findings as output variables |
 | 3 | AI Security Analyst | CI | `org.AI_Security_Analyst` 1.0 | Reads findings from stage 2, calls Gemini API for risk assessment |
 | 4 | Deploy to Dev | Deployment | `org.demo_deploy_k8s` v1 | Rolling deploy to `java-demo-dev` namespace + smoke test |

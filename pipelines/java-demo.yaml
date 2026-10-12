@@ -15,7 +15,7 @@ pipeline:
         identifier: build_and_test
         template:
           templateRef: org.demo_build_and_test
-          versionLabel: v1
+          versionLabel: v2
           templateInputs:
             type: CI
             spec:
@@ -56,9 +56,13 @@ pipeline:
                         cacheRepo: scdemo.harness.io/oci/docker/harness-java-demo/cache
                   - step:
                       identifier: aqua_trivy_scan
-                      type: Run
+                      type: AquaTrivy
                       spec:
-                        connectorRef: org.dockerhub_public
+                        target:
+                          name: java_demo
+                        image:
+                          name: oci/docker/harness-java-demo
+                          domain: scdemo.harness.io
     - stage:
         name: Security Scan
         identifier: security_scan
