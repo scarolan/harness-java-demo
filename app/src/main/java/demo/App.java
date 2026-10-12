@@ -22,31 +22,33 @@ public class App {
                     staticFiles.location = Location.CLASSPATH;
                 });
             }
-        })
-        .get("/", ctx -> {
-            ctx.contentType("text/html");
-            ctx.result(indexHtml());
-        })
-        .get("/health", ctx -> ctx.json(Map.of(
-            "status", "healthy",
-            "uptime", formatUptime()
-        )))
-        .get("/version", ctx -> ctx.json(Map.of(
-            "version", getVersion(),
-            "hostname", getHostname()
-        )))
-        .get("/runtime", ctx -> {
-            Runtime rt = Runtime.getRuntime();
-            Map<String, Object> info = new LinkedHashMap<>();
-            info.put("java_version", System.getProperty("java.version"));
-            info.put("jvm", System.getProperty("java.vm.name") + " " + System.getProperty("java.vm.version"));
-            info.put("vendor", System.getProperty("java.vendor"));
-            info.put("os", System.getProperty("os.name") + " " + System.getProperty("os.arch"));
-            info.put("processors", rt.availableProcessors());
-            info.put("heap_used_mb", (rt.totalMemory() - rt.freeMemory()) / (1024 * 1024));
-            info.put("heap_max_mb", rt.maxMemory() / (1024 * 1024));
-            info.put("framework", "Javalin 6.4.0");
-            ctx.json(info);
+            // Javalin 7 declares routes in the config, not on the Javalin instance
+            config.routes
+                .get("/", ctx -> {
+                    ctx.contentType("text/html");
+                    ctx.result(indexHtml());
+                })
+                .get("/health", ctx -> ctx.json(Map.of(
+                    "status", "healthy",
+                    "uptime", formatUptime()
+                )))
+                .get("/version", ctx -> ctx.json(Map.of(
+                    "version", getVersion(),
+                    "hostname", getHostname()
+                )))
+                .get("/runtime", ctx -> {
+                    Runtime rt = Runtime.getRuntime();
+                    Map<String, Object> info = new LinkedHashMap<>();
+                    info.put("java_version", System.getProperty("java.version"));
+                    info.put("jvm", System.getProperty("java.vm.name") + " " + System.getProperty("java.vm.version"));
+                    info.put("vendor", System.getProperty("java.vendor"));
+                    info.put("os", System.getProperty("os.name") + " " + System.getProperty("os.arch"));
+                    info.put("processors", rt.availableProcessors());
+                    info.put("heap_used_mb", (rt.totalMemory() - rt.freeMemory()) / (1024 * 1024));
+                    info.put("heap_max_mb", rt.maxMemory() / (1024 * 1024));
+                    info.put("framework", "Javalin 7.2.3");
+                    ctx.json(info);
+                });
         });
     }
 

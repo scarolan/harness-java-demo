@@ -14,7 +14,7 @@ Every demo pipeline needs this as its first stage. It produces the container ima
 |-------|-------|-------------|
 | `infrastructure.spec.connectorRef` | CI infra | K8s connector for build pods (usually `org.k8s_local`) |
 | `run_tests.spec.connectorRef` | Run step | Connector for pulling the test image (`org.dockerhub_public`) |
-| `run_tests.spec.image` | Run step | Language image for tests (e.g. `maven:3.9-eclipse-temurin-21`) |
+| `run_tests.spec.image` | Run step | Language image for tests (e.g. `maven:3.9-eclipse-temurin-25`) |
 | `run_tests.spec.command` | Run step | Shell command to run tests |
 | `build_push.spec.connectorRef` | BuildAndPush | Registry connector (`org.harness_artifact_registry`) |
 | `build_push.spec.repo` | BuildAndPush | Full image repo path (e.g. `scdemo.harness.io/oci/docker/app`) |

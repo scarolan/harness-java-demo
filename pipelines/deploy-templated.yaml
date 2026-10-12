@@ -30,7 +30,7 @@ pipeline:
                       type: Run
                       spec:
                         connectorRef: org.dockerhub_public
-                        image: maven:3.9-eclipse-temurin-21
+                        image: maven:3.9-eclipse-temurin-25
                         command: |
                           mkdir -p /root/.m2
                           cat > /root/.m2/settings.xml << 'SETTINGS'
