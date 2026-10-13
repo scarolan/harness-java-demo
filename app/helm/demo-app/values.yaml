@@ -19,13 +19,14 @@ ingress:
   enabled: false
   host: demo-app.local
 
+# Java 25 on Jetty 12 needs room: 64Mi got OOMKilled, and 200m CPU starved startup past the liveness probe
 resources:
   requests:
-    cpu: 50m
-    memory: 32Mi
+    cpu: 100m
+    memory: 256Mi
   limits:
-    cpu: 200m
-    memory: 64Mi
+    cpu: "1"
+    memory: 512Mi
 
 env:
   APP_VERSION: "1.0.0"
