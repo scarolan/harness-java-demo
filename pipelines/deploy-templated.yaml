@@ -59,8 +59,10 @@ pipeline:
                       type: AquaTrivy
                       spec:
                         target:
+                          type: container
                           name: ${SERVICE_REF}
                         image:
+                          type: docker_v2
                           name: ${IMAGE_PATH}
                           domain: scdemo.harness.io
 

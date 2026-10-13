@@ -59,8 +59,10 @@ pipeline:
                       type: AquaTrivy
                       spec:
                         target:
+                          type: container
                           name: java_demo
                         image:
+                          type: docker_v2
                           name: oci/docker/harness-java-demo
                           domain: scdemo.harness.io
     - stage:
