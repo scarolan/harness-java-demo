@@ -150,7 +150,15 @@ if [ -n "$PIPELINE_YAML" ] && [ -f "$PIPELINE_YAML" ]; then
   if [ "$RUN_STEP_COUNT" -gt 0 ]; then
     # For each Run step, check the spec block has connectorRef
     RUN_MISSING=false
+    STAGE_STARTS=$(echo "$RENDERED" | grep -n -- "- stage:" | cut -d: -f1)
     while IFS= read -r line_num; do
+      # Harness Cloud stages run steps on a hosted VM, so no image or connectorRef is needed
+      STAGE_START=$(echo "$STAGE_STARTS" | awk -v n="$line_num" '$1 <= n' | tail -1)
+      STAGE_END=$(echo "$STAGE_STARTS" | awk -v n="$line_num" '$1 > n' | head -1)
+      STAGE_BLOCK=$(echo "$RENDERED" | sed -n "${STAGE_START},${STAGE_END:-\$}p")
+      if echo "$STAGE_BLOCK" | grep -A1 "runtime:" | grep -q "type: Cloud"; then
+        continue
+      fi
       # Check the 10 lines after "type: Run" for connectorRef
       BLOCK=$(echo "$RENDERED" | tail -n +"$line_num" | head -10)
       if ! echo "$BLOCK" | grep -q "connectorRef:"; then
