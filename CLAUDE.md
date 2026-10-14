@@ -52,8 +52,8 @@ AEs walk through Pipeline Studio and completed executions. They do not run pipel
 | **Project** | `web_apps` |
 | **Git host** | `gitprod4.harness.io` (Harness Code) |
 | **Harness profile** | `scdemo` in `~/.harness/credentials` |
-| **Platform** | WSL2 on Windows 11 |
-| **K8s** | Rancher Desktop (k3s) with Harness delegate |
+| **Platform** | macOS on Apple Silicon (the `joshua` repo) |
+| **K8s** | Rancher Desktop (k3s, arm64) with the Harness delegate `joshua-delegate` |
 | **Container tooling** | Rancher Desktop provides `docker` (via moby). Docker Desktop is NOT installed. |
 
 ## Resource scope
