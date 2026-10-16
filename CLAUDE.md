@@ -21,7 +21,7 @@ Pipeline Studio and pre-baked execution results — they never execute pipelines
 |---|-------|------|----------|-------------|
 | 1 | Build and Test | CI | `org.demo_build_and_test` v2 | Maven build, Docker push to Harness Artifact Registry, Aqua Trivy scan of the image |
 | 2 | Security Scan | SecurityTests | (inline) | Semgrep SAST scan, exports findings as output variables |
-| 3 | AI Security Analyst | CI | (inline, Harness Cloud) | Worker Agent `ca_security_analyst` reads the stage 2 findings and the flagged code, returns a risk assessment and verdict |
+| 3 | AI Security Analyst | CI | `org.demo_ai_security_analyst` v1 (Harness Cloud) | Worker Agent `ca_security_analyst` reads the stage 2 findings and the flagged code, returns a risk assessment and verdict |
 | 4 | Deploy to Dev | Deployment | `org.demo_deploy_k8s` v1 | Rolling deploy to `java-demo-dev` namespace + smoke test |
 | 5 | Approve for Production | Approval | `org.demo_approval` v1 | Manual approval gate (OPA-enforced — can't be removed); the message shows the AI verdict and summary |
 | 6 | Deploy to Prod | Deployment | `org.demo_deploy_k8s` v1 | Rolling deploy to `java-demo-prod` namespace + smoke test |
@@ -87,6 +87,7 @@ This repo follows the bootstrap pattern from `harness-account-bootstrap`:
 | Template (build) | `org.demo_build_and_test` v1 | org |
 | Template (deploy) | `org.demo_deploy_k8s` v1 | org |
 | Template (approval) | `org.demo_approval` v1 | org |
+| Template (AI analyst) | `org.demo_ai_security_analyst` v1 | org |
 | Worker Agent | `ca_security_analyst` 1.0.2 | project |
 | LLM connector (managed) | `account.harnessAnthropic` | account |
 
@@ -149,7 +150,7 @@ run #15 the Trivy scan took 5.5 minutes and Harness Cloud's Initialize for stage
 
 ## AI Security Analyst details
 
-Stage 3 is an inline CI stage on **Harness Cloud** (Linux/Amd64; the agent image is Amd64 only and
+Stage 3 uses the org template `org.demo_ai_security_analyst` v1, a CI stage on **Harness Cloud** (Linux/Amd64; the agent image is Amd64 only and
 the delegate cluster is arm64) with `cloneCodebase: true`. It:
 
 1. Receives findings from Security Scan stage via cross-stage output variables:
@@ -168,9 +169,9 @@ the delegate cluster is arm64) with `cloneCodebase: true`. It:
 `main` keeps the ERROR-level `java-html-string-concat` finding on purpose. The agent reads the code,
 sees that only server-side values reach the HTML, and returns `VERDICT=WARN` with the fix. FAIL is for
 ERROR findings it judges exploitable. Agent details, how to
-publish a new version, and gotchas are in `.harness/stages/AI_Security_Analyst/README.md`. The stage
-is inline until it's promoted to an org template in `harness-account-bootstrap`, which will also
-bring back the HAL 9000 icon the old Gemini template had.
+publish a new version, and gotchas are in `.harness/stages/AI_Security_Analyst/README.md`. The template
+is defined in `harness-account-bootstrap`. Its only runtime input is `agentName`. The Agent step sets
+`llmConnector: account.harnessAnthropic`, which the account policy for Agent steps requires.
 
 ## OPA governance
 

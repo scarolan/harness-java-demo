@@ -2,7 +2,7 @@
 
 CI stage that hands the SAST findings from the `security_scan` stage to a Harness Worker Agent. The agent reads the flagged source files and writes a risk assessment: severity, business impact, and a code-level fix for each finding, ending with a verdict.
 
-The stage is inline in `pipelines/java-demo.yaml` (and `deploy-templated.yaml`) for now. It replaces the old Gemini org template `org.AI_Security_Analyst` 1.0, which is still defined in `harness-account-bootstrap` (`modules/organization/templates/ai_security_analyst.yaml`). Once this stage settles, promote it to a new org template version there; that also brings back the HAL 9000 icon.
+The stage is the org template `org.demo_ai_security_analyst` v1, defined in `harness-account-bootstrap`. Change the stage there, not in this repo. The pipeline only sets `agentName`, the template's one runtime input. The template replaced the old Gemini template `org.AI_Security_Analyst` 1.0 and keeps its HAL 9000 icon.
 
 ## How it runs
 
@@ -18,6 +18,7 @@ The stage is inline in `pipelines/java-demo.yaml` (and `deploy-templated.yaml`) 
 Project-scoped agent `ca_security_analyst` (AI > Worker Agents > Security Analyst). The UI adds the `ca_` prefix to custom agent IDs.
 
 - Connector: `account.harnessAnthropic`, the Harness-managed Anthropic connector. No personal API keys
+- The template's Agent step also sets `llmConnector: account.harnessAnthropic`. An account OPA policy blocks Agent steps that don't set it
 - `max_turns: "25"`
 - The prompt limits reads to `findings.txt` and the files named in the findings, and says that an exploitable ERROR-level finding is a FAIL
 
@@ -29,7 +30,7 @@ harness --profile scdemo get agent ca_security_analyst --org acme_corp --project
 harness --profile scdemo update agent ca_security_analyst --org acme_corp --project web_apps -f agent.json
 ```
 
-Then repin `agentName` in both pipeline files. `-o` on `get agent` means "write to file", not "output format".
+Then repin `agentName` in both pipeline files (it's in the stage's `templateInputs`). `-o` on `get agent` means "write to file", not "output format".
 
 ## Requirements
 
@@ -54,7 +55,7 @@ Then repin `agentName` in both pipeline files. `-o` on `get agent` means "write 
 
 ## Gotchas
 
-- The Agent step expands into a step group at runtime. The inner step is `<agent>_<major>`, so outputs are at `steps.security_agent.steps.ca_security_analyst_1.output.outputVariables.<NAME>`. A major version bump changes that path.
+- The Agent step expands into a step group at runtime. The inner step is `<agent>_<major>`, so outputs are at `steps.security_agent.steps.ca_security_analyst_1.output.outputVariables.<NAME>`. A major version bump changes that path, so the template needs a new version too.
 - Agent outputs are declared in the prompt, not with `outputVariables`. The runtime only collects them from `/harness/.agent/output/task_output.json`, so the prompt names that file outright. With looser wording ("output a variable X") the agent sometimes just printed `VERDICT=...` and the outputs came back null (run #17, Oct 16). `publish_verdict` falls back to parsing those lines from `agent-combined-out.txt`, and reports `UNKNOWN` if it finds nothing.
 - Keep agent steps in CI stages. In CD and Custom stages agent output variables can go missing.
 - If you add a `permissions:` block to the stage, include `ai_llm_gateway: access`, or managed-connector calls fail.
