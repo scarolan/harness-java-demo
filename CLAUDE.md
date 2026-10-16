@@ -2,10 +2,6 @@
 
 > If you're an AI agent starting a fresh session, read this first.
 
-> **Work in progress (branch `worker-agent-security-analyst`):** stage 3 is being moved from the
-> Gemini template to a Harness Worker Agent. Read `docs/HANDOFF-worker-agent.md` before doing anything
-> else; parts of this file (stage 3, the AI section, the Gemini secret) are out of date on this branch.
-
 ## What this repo is
 
 The **Java Demo** pipeline for the `scdemo` Harness account. It lives in the
@@ -141,9 +137,9 @@ pipeline:
 EOF
 ```
 
-**A full run takes about 15-25 minutes plus the approval wait.** Build and Test is about 8 minutes,
-mostly the Trivy scan. The AI Security Analyst stage is about 2 minutes of agent work, but Harness
-Cloud's Initialize step can add up to 10 minutes (it did on run #15, Oct 16).
+**A full run takes about 8 minutes plus the approval wait** with warm caches (run #16, Oct 16).
+The AI Security Analyst stage is about 2 minutes, almost all of it the agent. Cold runs are slower: on
+run #15 the Trivy scan took 5.5 minutes and Harness Cloud's Initialize for stage 3 took 10.
 
 ## AI Security Analyst details
 

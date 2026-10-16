@@ -35,6 +35,7 @@ Then repin `agentName` in both pipeline files. `-o` on `get agent` means "write 
 
 - A `security_scan` stage with a Run step `run_semgrep` that outputs `FINDINGS_SUMMARY` (findings joined with ` | `) and `FINDINGS_COUNT`
 - Worker Agent feature flags on the account (`ML_ENABLE_AI_AGENTS`, `HARNESS_TOKEN_INJECT`, `ML_HARNESS_MANAGED_LLM_CONNECTORS`)
+- Webhook-triggered runs also need `PIPE_ENFORCE_TRIGGER_EXECUTOR_IDENTITY` and "Run pipeline as" on the trigger. Manual runs don't
 
 ## Outputs
 
@@ -59,7 +60,7 @@ Then repin `agentName` in both pipeline files. `-o` on `get agent` means "write 
 - If you add a `permissions:` block to the stage, include `ai_llm_gateway: access`, or managed-connector calls fail.
 - Managed LLM calls go through the LLM Gateway, which has a monthly cap. Keep runs manual; AEs use pre-baked executions.
 - Run step outputs come from shell variables set by the command, not from `$DRONE_OUTPUT`.
-- Harness Cloud provisioning can be slow: Initialize took 10 minutes on run #15 (Oct 16). The agent itself takes about 1.5 minutes.
+- Harness Cloud provisioning is usually seconds but can be slow: Initialize took 10 minutes on run #15 (Oct 16). The agent itself takes about 1.5 minutes.
 - Harness resolves expressions anywhere in the script, comments included. Read values from `envVariables`.
 
 ## Demo talking point
