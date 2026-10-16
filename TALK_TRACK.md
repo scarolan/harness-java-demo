@@ -144,6 +144,21 @@ To show a clean deployment, you need code on main that passes the SAST scan. Two
 
 > "From code push to production: automated builds, security scanning that actually blocks, AI-assisted remediation, human approval where it matters, and verified deployments. Every step is visible, auditable, and enforced."
 
+### Optional: Failed Build, Explained (2 min)
+
+Use a completed execution; don't run this live. Run #23 is the pre-baked failure. It ran the pipeline on the `demo/broken-health` branch, where one line in `App.java` changes the `/health` status from `"healthy"` to `"ok"`.
+
+- Open the failed execution and show the red **Build and Test** stage with every later stage skipped
+- Click **Analyze Error**
+
+> "When a build breaks, someone usually scrolls through six hundred lines of Maven output. Here the platform reads the log and tells you what happened: the health endpoint now says 'ok', the test expects 'healthy', here's the file and line, and here are the two ways to fix it."
+
+- Point out that it also ruled out the environment: the app started and stopped normally, so it isn't an infrastructure problem
+
+> "That's the difference between 'the build failed' and 'here's why, and here's the fix.'"
+
+**Note for the SE:** The analysis reads only the log, so it's only as good as the log. The `/health` test prints the response body on failure for this reason. With a bare `assertTrue`, the analysis can only guess.
+
 ---
 
 ## Objection handling
@@ -186,6 +201,8 @@ After each demo:
 4. The pipeline trigger may have fired from the demo — that's fine, it'll fail at SAST as expected
 
 For Mode 2 full deployment demos, use a pre-staged `demo/clean` branch or merge-then-revert workflow.
+
+Never merge `demo/broken-health`. It exists only to produce a failed execution. If it falls behind `main`, rebase it and keep the single `App.java` change.
 
 ## Follow-up
 

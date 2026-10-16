@@ -34,11 +34,17 @@ Both files must stay in sync. When editing the pipeline, update both.
 
 ## AE demo moments
 
-Three key moments the AE can show:
+Four key moments the AE can show:
 
 1. **Step catalog** — click "+" in any stage to show the built-in step library
 2. **Governance enforcement** — delete the Approve for Production stage and try to run; OPA policy (`require_approval_before_prod`) blocks execution at the account level
 3. **AI in the pipeline** — the AI Security Analyst stage runs a Harness Worker Agent on the Harness-managed Anthropic connector (no personal API keys). It reads the SAST findings and the flagged source, and produces a risk assessment with severity, business impact, and a code-level fix for each finding. The Output tab shows RISK_ASSESSMENT, VERDICT, FINDINGS_COUNT, and AGENT_COST_USD; the Publish Verdict log has the full analysis
+4. **Failed build, explained** — open run #23 (`OvfsF6O0Q52D1svn8XqhRg`), the pre-baked failure from the
+   `demo/broken-health` branch, and click **Analyze Error**. The Expert Agent reads the Run Tests log and finds
+   the cause: `/health` returns `"ok"` but the test expects `"healthy"`. It names `AppTest.java:59` and gives
+   both fixes. The branch is `main` plus a one-line change in `App.java`. Keep the assertion message in
+   `AppTest.testHealthEndpoint` that prints the response body. Without it the log only says
+   `expected: <true> but was: <false>` and the analysis guesses (run #22)
 
 AEs walk through Pipeline Studio and completed executions. They do not run pipelines.
 
@@ -203,7 +209,7 @@ the platform rejects it.
 - Edit pipeline YAML locally and push via git (workaround for 80scm bug)
 - Keep both pipeline files in sync when making changes
 - Test pipeline changes by running an execution and verifying all 6 stages
-- Preserve the AE demo moments (step catalog, governance, AI analysis)
+- Preserve the AE demo moments (step catalog, governance, AI analysis, failed build explained)
 - Use org-level resources (connectors, templates) — don't recreate them at project level
 
 ## DON'T
