@@ -56,7 +56,8 @@ class AppTest {
 
         assertEquals(200, response.statusCode());
         assertTrue(response.headers().firstValue("Content-Type").orElse("").contains("application/json"));
-        assertTrue(response.body().contains("\"status\":\"healthy\"") || response.body().contains("\"status\": \"healthy\""));
+        assertTrue(response.body().contains("\"status\":\"healthy\"") || response.body().contains("\"status\": \"healthy\""),
+            () -> "/health should report status \"healthy\", got: " + response.body());
         assertTrue(response.body().contains("uptime"));
     }
 
