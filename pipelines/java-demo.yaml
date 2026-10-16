@@ -283,7 +283,13 @@ pipeline:
                       type: HarnessApproval
                       timeout: 1d
                       spec:
-                        approvalMessage: "✅ Dev deploy and smoke tests passed. Approve promotion to production?"
+                        approvalMessage: |-
+                          ✅ Dev deploy and smoke tests passed.
+
+                          🤖 AI Security Analyst verdict: <+pipeline.stages.ai_security_analyst.spec.execution.steps.publish_verdict.output.outputVariables.VERDICT> (<+pipeline.stages.ai_security_analyst.spec.execution.steps.publish_verdict.output.outputVariables.FINDINGS_COUNT> findings)
+                          <+pipeline.stages.ai_security_analyst.spec.execution.steps.publish_verdict.output.outputVariables.RISK_ASSESSMENT>
+
+                          Approve promotion to production?
                         approvers:
                           userGroups:
                             - org.release_managers
