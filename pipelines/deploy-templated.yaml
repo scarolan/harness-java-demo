@@ -148,77 +148,19 @@ pipeline:
         name: AI Security Analyst
         identifier: ai_security_analyst
         description: Harness Worker Agent (ca_security_analyst) triages the Semgrep findings through the managed Anthropic connector
-        type: CI
-        spec:
-          cloneCodebase: true
-          caching:
-            enabled: false
-          platform:
-            os: Linux
-            arch: Amd64
-          runtime:
-            type: Cloud
-            spec: {}
-          execution:
-            steps:
-              - step:
-                  name: Stage Findings
-                  identifier: stage_findings
-                  type: Run
-                  spec:
-                    shell: Sh
-                    envVariables:
-                      SCAN_FINDINGS: <+pipeline.stages.security_scan.spec.execution.steps.run_semgrep.output.outputVariables.FINDINGS_SUMMARY>
-                      SCAN_FINDINGS_COUNT: <+pipeline.stages.security_scan.spec.execution.steps.run_semgrep.output.outputVariables.FINDINGS_COUNT>
-                    command: |
-                      # The agent reads findings from its shared output directory
-                      mkdir -p /harness/.agent/output
-                      case "$SCAN_FINDINGS" in
-                        "<"*) SCAN_FINDINGS="" ;;
-                      esac
-                      printf '%s' "$SCAN_FINDINGS" > /harness/.agent/output/findings.txt
-                      echo "Staged $SCAN_FINDINGS_COUNT finding(s) for the agent"
-              - step:
-                  name: Security Analyst Agent
-                  identifier: security_agent
-                  type: Agent
-                  spec:
-                    agentName: ca_security_analyst@1.0.2
-                    agentSettings: ""
-              - step:
-                  name: Publish Verdict
-                  identifier: publish_verdict
-                  type: Run
-                  spec:
-                    shell: Sh
-                    envVariables:
-                      AGENT_VERDICT: <+pipeline.stages.ai_security_analyst.spec.execution.steps.security_agent.steps.ca_security_analyst_1.output.outputVariables.VERDICT>
-                      AGENT_RISK_ASSESSMENT: <+pipeline.stages.ai_security_analyst.spec.execution.steps.security_agent.steps.ca_security_analyst_1.output.outputVariables.RISK_ASSESSMENT>
-                      AGENT_FINDINGS_COUNT: <+pipeline.stages.ai_security_analyst.spec.execution.steps.security_agent.steps.ca_security_analyst_1.output.outputVariables.FINDINGS_COUNT>
-                      AGENT_COST_USD: <+pipeline.stages.ai_security_analyst.spec.execution.steps.security_agent.steps.ca_security_analyst_1.output.outputVariables.cost_usd>
-                    command: |
-                      # The agent sometimes prints its results instead of writing task_output.json
-                      OUT=/harness/.agent/output/agent-combined-out.txt
-                      case "$AGENT_VERDICT" in
-                        ""|null|"<"*)
-                          AGENT_VERDICT=$(sed -n 's/^VERDICT=//p' "$OUT" 2>/dev/null | head -1)
-                          AGENT_RISK_ASSESSMENT=$(sed -n 's/^RISK_ASSESSMENT=//p' "$OUT" 2>/dev/null | head -1)
-                          AGENT_FINDINGS_COUNT=$(sed -n 's/^FINDINGS_COUNT=//p' "$OUT" 2>/dev/null | head -1)
-                          ;;
-                      esac
-                      cat /harness/.agent/output/risk_assessment.md 2>/dev/null || echo "$AGENT_RISK_ASSESSMENT"
-                      # Harness reads Run step outputs from shell variables, not $DRONE_OUTPUT
-                      VERDICT="${AGENT_VERDICT:-UNKNOWN}"
-                      RISK_ASSESSMENT="$AGENT_RISK_ASSESSMENT"
-                      FINDINGS_COUNT="$AGENT_FINDINGS_COUNT"
-                      AGENT_COST_USD="$AGENT_COST_USD"
-                      echo "VERDICT: $VERDICT (agent cost: \$$AGENT_COST_USD)"
-                    outputVariables:
-                      - name: RISK_ASSESSMENT
-                      - name: VERDICT
-                      - name: FINDINGS_COUNT
-                      - name: AGENT_COST_USD
-
+        template:
+          templateRef: org.demo_ai_security_analyst
+          versionLabel: v1
+          templateInputs:
+            type: CI
+            spec:
+              execution:
+                steps:
+                  - step:
+                      identifier: security_agent
+                      type: Agent
+                      spec:
+                        agentName: ca_security_analyst@1.0.2
     - stage:
         name: Deploy to Dev
         identifier: deploy_to_dev
