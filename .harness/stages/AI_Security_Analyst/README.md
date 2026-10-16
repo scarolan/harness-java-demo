@@ -57,6 +57,7 @@ Then repin `agentName` in both pipeline files (it's in the stage's `templateInpu
 
 - The Agent step expands into a step group at runtime. The inner step is `<agent>_<major>`, so outputs are at `steps.security_agent.steps.ca_security_analyst_1.output.outputVariables.<NAME>`. A major version bump changes that path, so the template needs a new version too.
 - Agent outputs are declared in the prompt, not with `outputVariables`. The runtime only collects them from `/harness/.agent/output/task_output.json`, so the prompt names that file outright. With looser wording ("output a variable X") the agent sometimes just printed `VERDICT=...` and the outputs came back null (run #17, Oct 16). `publish_verdict` falls back to parsing those lines from `agent-combined-out.txt`, and reports `UNKNOWN` if it finds nothing.
+- Set the connector in `spec.llmConnector` on the Agent step, not in `agentSettings`, which is reserved and stays `""`. The account policy `agent_llm_connector` denies Agent steps that leave `spec.llmConnector` unset or point it at anything but `account.harnessAnthropic`. Agent YAML copied from the shared sandbox's E2E pipeline puts the connector in `agentSettings`, so it fails here.
 - Keep agent steps in CI stages. In CD and Custom stages agent output variables can go missing.
 - If you add a `permissions:` block to the stage, include `ai_llm_gateway: access`, or managed-connector calls fail.
 - Managed LLM calls go through the LLM Gateway, which has a monthly cap. Keep runs manual; AEs use pre-baked executions.
