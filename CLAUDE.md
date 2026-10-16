@@ -38,7 +38,7 @@ Four key moments the AE can show:
 
 1. **Step catalog** — click "+" in any stage to show the built-in step library
 2. **Governance enforcement** — delete the Approve for Production stage and try to run; OPA policy (`require_approval_before_prod`) blocks execution at the account level
-3. **AI in the pipeline** — the AI Security Analyst stage runs a Harness Worker Agent on the Harness-managed Anthropic connector (no personal API keys). It reads the SAST findings and the flagged source, and produces a risk assessment with severity, business impact, and a code-level fix for each finding. The Output tab shows RISK_ASSESSMENT, VERDICT, FINDINGS_COUNT, and AGENT_COST_USD; the Publish Verdict log has the full analysis. Use run #25 (`vuXRO-h-SfucWm4kTZVHIA`), a green run from `main` on the org template
+3. **AI in the pipeline** — the AI Security Analyst stage runs a Harness Worker Agent on the Harness-managed Anthropic connector (no personal API keys). It reads the SAST findings and the flagged source, and produces a risk assessment with severity, business impact, and a code-level fix for each finding. The Output tab shows RISK_ASSESSMENT, VERDICT, FINDINGS_COUNT, and AGENT_COST_USD; the Publish Verdict log has the full analysis. Use run #27 (`4B_koPorTE-VALJzcXWWcw`), a green run from `main` on both org templates and agent 1.0.3
 4. **Failed build, explained** — open run #23 (`OvfsF6O0Q52D1svn8XqhRg`), the pre-baked failure from the
    `demo/broken-health` branch, and click **Analyze Error**. The Expert Agent reads the Run Tests log and finds
    the cause: `/health` returns `"ok"` but the test expects `"healthy"`. It names `AppTest.java:59` and gives
