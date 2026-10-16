@@ -148,7 +148,7 @@ pipeline:
         description: Harness Worker Agent (ca_security_analyst) triages the Semgrep findings through the managed Anthropic connector
         type: CI
         spec:
-          cloneCodebase: false
+          cloneCodebase: true
           caching:
             enabled: false
           platform:
@@ -181,7 +181,7 @@ pipeline:
                   identifier: security_agent
                   type: Agent
                   spec:
-                    agentName: ca_security_analyst@1.0.0
+                    agentName: ca_security_analyst@1.0.1
                     agentSettings: ""
               - step:
                   name: Publish Verdict
