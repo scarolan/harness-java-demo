@@ -50,7 +50,7 @@ Then repin `agentName` in both pipeline files. `-o` on `get agent` means "write 
 
 - `main` keeps the `java-html-string-concat` ERROR finding on purpose (TALK_TRACK.md depends on it). The agent traces the data flow, sees that only server-side values (`APP_VERSION`, the hostname) reach the HTML, and returns `WARN` with the `escapeHtml` fix. That's the demo point: the scanner says ERROR, the agent reads the code and explains the real risk. The `demo/clean` branch has the fix
 - `FAIL` is for ERROR findings the agent judges exploitable as written
-- The verdict is informational. Nothing gates on it yet
+- The verdict is informational. Nothing gates on it automatically, but the Approve for Production message shows `VERDICT`, `FINDINGS_COUNT` and `RISK_ASSESSMENT`, so the approver sees the agent's call
 
 ## Gotchas
 

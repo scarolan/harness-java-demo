@@ -23,7 +23,7 @@ Pipeline Studio and pre-baked execution results — they never execute pipelines
 | 2 | Security Scan | SecurityTests | (inline) | Semgrep SAST scan, exports findings as output variables |
 | 3 | AI Security Analyst | CI | (inline, Harness Cloud) | Worker Agent `ca_security_analyst` reads the stage 2 findings and the flagged code, returns a risk assessment and verdict |
 | 4 | Deploy to Dev | Deployment | `org.demo_deploy_k8s` v1 | Rolling deploy to `java-demo-dev` namespace + smoke test |
-| 5 | Approve for Production | Approval | `org.demo_approval` v1 | Manual approval gate (OPA-enforced — can't be removed) |
+| 5 | Approve for Production | Approval | `org.demo_approval` v1 | Manual approval gate (OPA-enforced — can't be removed); the message shows the AI verdict and summary |
 | 6 | Deploy to Prod | Deployment | `org.demo_deploy_k8s` v1 | Rolling deploy to `java-demo-prod` namespace + smoke test |
 
 **Pipeline files:**
