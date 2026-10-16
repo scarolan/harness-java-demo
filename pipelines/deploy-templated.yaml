@@ -104,12 +104,12 @@ pipeline:
                       for r in results:
                           rid = r.get('ruleId','unknown')
                           msg = r.get('message',{}).get('text','')
-                          lvl = r.get('level','warning').upper()
+                          rule = rules.get(rid,{})
+                          lvl = (r.get('level') or rule.get('defaultConfiguration',{}).get('level','warning')).upper()
                           locs = r.get('locations',[])
                           phys = locs[0].get('physicalLocation',{}) if locs else {}
                           uri = phys.get('artifactLocation',{}).get('uri','unknown')
                           line = phys.get('region',{}).get('startLine','?')
-                          rule = rules.get(rid,{})
                           help_text = rule.get('help',{}).get('text','')
                           findings.append(f'[{lvl}] {rid} at {uri}:{line} -- {msg}')
                           if help_text:
