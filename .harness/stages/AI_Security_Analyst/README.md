@@ -10,7 +10,7 @@ The stage is inline in `pipelines/java-demo.yaml` (and `deploy-templated.yaml`) 
 - **`cloneCodebase: true`** so the agent can read the files named in the findings under `/harness`.
 - **Steps:**
   1. `stage_findings` (Run) writes `FINDINGS_SUMMARY` to `/harness/.agent/output/findings.txt`, the agent's shared directory
-  2. `security_agent` (Agent) runs `ca_security_analyst@1.0.1`
+  2. `security_agent` (Agent) runs `ca_security_analyst@1.0.2`
   3. `publish_verdict` (Run) prints `risk_assessment.md` and republishes the agent outputs as plain step outputs for the Output tab
 
 ## The agent
@@ -41,7 +41,7 @@ Then repin `agentName` in both pipeline files. `-o` on `get agent` means "write 
 
 | Variable | Description |
 |----------|-------------|
-| `VERDICT` | `PASS`, `WARN`, or `FAIL` |
+| `VERDICT` | `PASS`, `WARN`, `FAIL`, or `UNKNOWN` if the agent returned no verdict |
 | `RISK_ASSESSMENT` | 3-5 sentence executive summary. The full analysis is in the `publish_verdict` log |
 | `FINDINGS_COUNT` | Number of findings the agent reviewed |
 | `AGENT_COST_USD` | LLM cost of the agent run (about $0.60 on `main`) |
@@ -55,7 +55,7 @@ Then repin `agentName` in both pipeline files. `-o` on `get agent` means "write 
 ## Gotchas
 
 - The Agent step expands into a step group at runtime. The inner step is `<agent>_<major>`, so outputs are at `steps.security_agent.steps.ca_security_analyst_1.output.outputVariables.<NAME>`. A major version bump changes that path.
-- Agent outputs are declared in the prompt ("output a variable X"), not with `outputVariables`.
+- Agent outputs are declared in the prompt, not with `outputVariables`. The runtime only collects them from `/harness/.agent/output/task_output.json`, so the prompt names that file outright. With looser wording ("output a variable X") the agent sometimes just printed `VERDICT=...` and the outputs came back null (run #17, Oct 16). `publish_verdict` falls back to parsing those lines from `agent-combined-out.txt`, and reports `UNKNOWN` if it finds nothing.
 - Keep agent steps in CI stages. In CD and Custom stages agent output variables can go missing.
 - If you add a `permissions:` block to the stage, include `ai_llm_gateway: access`, or managed-connector calls fail.
 - Managed LLM calls go through the LLM Gateway, which has a monthly cap. Keep runs manual; AEs use pre-baked executions.
