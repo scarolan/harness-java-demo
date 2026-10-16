@@ -10,7 +10,7 @@ The stage is the org template `org.demo_ai_security_analyst` v1, defined in `har
 - **`cloneCodebase: true`** so the agent can read the files named in the findings under `/harness`.
 - **Steps:**
   1. `stage_findings` (Run) writes `FINDINGS_SUMMARY` to `/harness/.agent/output/findings.txt`, the agent's shared directory
-  2. `security_agent` (Agent) runs `ca_security_analyst@1.0.2`
+  2. `security_agent` (Agent) runs `ca_security_analyst@1.0.3`
   3. `publish_verdict` (Run) prints `risk_assessment.md` and republishes the agent outputs as plain step outputs for the Output tab
 
 ## The agent
@@ -21,6 +21,7 @@ Project-scoped agent `ca_security_analyst` (AI > Worker Agents > Security Analys
 - The template's Agent step also sets `llmConnector: account.harnessAnthropic`. An account OPA policy blocks Agent steps that don't set it
 - `max_turns: "25"`
 - The prompt limits reads to `findings.txt` and the files named in the findings, and says that an exploitable ERROR-level finding is a FAIL
+- The prompt doesn't name a language. `harness-dotnet-demo` runs the same agent and template on C# findings. 1.0.2 said "Java web app"; 1.0.3 dropped it
 
 To change it, fetch the wrapper, edit `spec`, set a new `version`, and update:
 
@@ -36,7 +37,7 @@ Then repin `agentName` in both pipeline files (it's in the stage's `templateInpu
 
 - A `security_scan` stage with a Run step `run_semgrep` that outputs `FINDINGS_SUMMARY` (findings joined with ` | `) and `FINDINGS_COUNT`
 - Worker Agent feature flags on the account (`ML_ENABLE_AI_AGENTS`, `HARNESS_TOKEN_INJECT`, `ML_HARNESS_MANAGED_LLM_CONNECTORS`)
-- Webhook-triggered runs also need `PIPE_ENFORCE_TRIGGER_EXECUTOR_IDENTITY` and "Run pipeline as" on the trigger. Manual runs don't
+- Webhook-triggered runs also need `PIPE_ENFORCE_TRIGGER_EXECUTOR_IDENTITY` and "Run pipeline as" on the trigger. Manual runs don't. Without an executor the agent fails on turn 1 with `Not logged in · Please run /login` (dotnet run #15, Oct 16). The flag is on in scdemo, but the trigger UI has no "Run pipeline as" field and the trigger API returns no `executorInfo`, so agent runs are manual for now
 
 ## Outputs
 
