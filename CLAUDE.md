@@ -25,7 +25,7 @@ Pipeline Studio and pre-baked execution results — they never execute pipelines
 |---|-------|------|----------|-------------|
 | 1 | Build and Test | CI | `org.demo_build_and_test` v2 | Maven build, Docker push to Harness Artifact Registry, Aqua Trivy scan of the image |
 | 2 | Security Scan | SecurityTests | (inline) | Semgrep SAST scan, exports findings as output variables |
-| 3 | AI Security Analyst | CI | `org.AI_Security_Analyst` 1.0 | Reads findings from stage 2, calls Gemini API for risk assessment |
+| 3 | AI Security Analyst | CI | (inline, Harness Cloud) | Worker Agent `ca_security_analyst` reads the stage 2 findings and the flagged code, returns a risk assessment and verdict |
 | 4 | Deploy to Dev | Deployment | `org.demo_deploy_k8s` v1 | Rolling deploy to `java-demo-dev` namespace + smoke test |
 | 5 | Approve for Production | Approval | `org.demo_approval` v1 | Manual approval gate (OPA-enforced — can't be removed) |
 | 6 | Deploy to Prod | Deployment | `org.demo_deploy_k8s` v1 | Rolling deploy to `java-demo-prod` namespace + smoke test |
@@ -42,7 +42,7 @@ Three key moments the AE can show:
 
 1. **Step catalog** — click "+" in any stage to show the built-in step library
 2. **Governance enforcement** — delete the Approve for Production stage and try to run; OPA policy (`require_approval_before_prod`) blocks execution at the account level
-3. **AI in the pipeline** — the AI Security Analyst stage (HAL 9000 icon) calls Gemini to analyze SAST findings and produce a risk assessment with severity, business impact, and remediation guidance. The Output tab shows RISK_ASSESSMENT, VERDICT, and FINDINGS_COUNT
+3. **AI in the pipeline** — the AI Security Analyst stage runs a Harness Worker Agent on the Harness-managed Anthropic connector (no personal API keys). It reads the SAST findings and the flagged source, and produces a risk assessment with severity, business impact, and a code-level fix for each finding. The Output tab shows RISK_ASSESSMENT, VERDICT, FINDINGS_COUNT, and AGENT_COST_USD; the Publish Verdict log has the full analysis
 
 AEs walk through Pipeline Studio and completed executions. They do not run pipelines.
 
@@ -85,8 +85,8 @@ This repo follows the bootstrap pattern from `harness-account-bootstrap`:
 | Template (build) | `org.demo_build_and_test` v1 | org |
 | Template (deploy) | `org.demo_deploy_k8s` v1 | org |
 | Template (approval) | `org.demo_approval` v1 | org |
-| Template (AI analyst) | `org.AI_Security_Analyst` 1.0 | org |
-| Secret (Gemini API key) | `gemini_api_key_seanc` | project |
+| Worker Agent | `ca_security_analyst` 1.0.1 | project |
+| LLM connector (managed) | `account.harnessAnthropic` | account |
 
 **Container images go to Harness Artifact Registry**: `scdemo.harness.io/oci/docker/harness-java-demo`
 (the org-level `docker` registry).
@@ -141,26 +141,34 @@ pipeline:
 EOF
 ```
 
-**First run after code changes takes ~4-5 minutes** (Build and Test + Security Scan + AI
-stage + Deploy). The AI Security Analyst stage adds ~60-90 seconds (pod startup + Gemini
-API call). Subsequent runs are faster with warm caches.
+**A full run takes about 15-25 minutes plus the approval wait.** Build and Test is about 8 minutes,
+mostly the Trivy scan. The AI Security Analyst stage is about 2 minutes of agent work, but Harness
+Cloud's Initialize step can add up to 10 minutes (it did on run #15, Oct 16).
 
 ## AI Security Analyst details
 
-The AI stage is an org-level template (`org.AI_Security_Analyst` version `1.0`). It:
+Stage 3 is an inline CI stage on **Harness Cloud** (Linux/Amd64; the agent image is Amd64 only and
+the delegate cluster is arm64) with `cloneCodebase: true`. It:
 
 1. Receives findings from Security Scan stage via cross-stage output variables:
    - `FINDINGS_SUMMARY` — pipe-delimited findings from Semgrep
    - `FINDINGS_COUNT` — number of issues found
-2. Calls **Google Gemini** (`gemini-flash-latest`) via the OpenAI-compatible endpoint
-3. Uses the `gemini_api_key_seanc` project secret for auth
-4. Produces output variables visible in the Output tab:
-   - `RISK_ASSESSMENT` — full AI analysis
+2. Writes the findings to `/harness/.agent/output/findings.txt` (`stage_findings` step)
+3. Runs the Worker Agent `ca_security_analyst@1.0.1` (`security_agent` step) through the
+   Harness-managed `account.harnessAnthropic` connector. The agent reads only `findings.txt` and the
+   files the findings name, with `max_turns: "25"`
+4. Republishes the agent's outputs for the Output tab (`publish_verdict` step):
+   - `RISK_ASSESSMENT` — executive summary (the full analysis is in the step log)
    - `VERDICT` — PASS / WARN / FAIL
-   - `FINDINGS_COUNT` — passed through from scan
+   - `FINDINGS_COUNT` — findings the agent reviewed
+   - `AGENT_COST_USD` — LLM cost of the run (about $0.60)
 
-The template has everything hardcoded (no runtime inputs needed). If the Gemini API key
-expires or changes, update the `gemini_api_key_seanc` secret in the Harness UI.
+`main` keeps the ERROR-level `java-html-string-concat` finding on purpose. The agent reads the code,
+sees that only server-side values reach the HTML, and returns `VERDICT=WARN` with the fix. FAIL is for
+ERROR findings it judges exploitable. Agent details, how to
+publish a new version, and gotchas are in `.harness/stages/AI_Security_Analyst/README.md`. The stage
+is inline until it's promoted to an org template in `harness-account-bootstrap`, which will also
+bring back the HAL 9000 icon the old Gemini template had.
 
 ## OPA governance
 

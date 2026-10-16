@@ -1,33 +1,67 @@
 # AI Security Analyst
 
-CI stage that sends the SAST findings from the `security_scan` stage to Gemini and prints a risk assessment: severity, business impact, remediation priority, and fix guidance for each finding, ending with a verdict.
+CI stage that hands the SAST findings from the `security_scan` stage to a Harness Worker Agent. The agent reads the flagged source files and writes a risk assessment: severity, business impact, and a code-level fix for each finding, ending with a verdict.
 
-Org-level template (`org.AI_Security_Analyst`, version `1.0`), defined in `harness-account-bootstrap`: the YAML is `modules/organization/templates/ai_security_analyst.yaml`. Change it there and run `terraform apply`.
+The stage is inline in `pipelines/java-demo.yaml` (and `deploy-templated.yaml`) for now. It replaces the old Gemini org template `org.AI_Security_Analyst` 1.0, which is still defined in `harness-account-bootstrap` (`modules/organization/templates/ai_security_analyst.yaml`). Once this stage settles, promote it to a new org template version there; that also brings back the HAL 9000 icon.
+
+## How it runs
+
+- **Runtime:** Harness Cloud, Linux/Amd64. The agent image `harness/harness-ai-agent` is Amd64 only, and the local delegate cluster is arm64.
+- **`cloneCodebase: true`** so the agent can read the files named in the findings under `/harness`.
+- **Steps:**
+  1. `stage_findings` (Run) writes `FINDINGS_SUMMARY` to `/harness/.agent/output/findings.txt`, the agent's shared directory
+  2. `security_agent` (Agent) runs `ca_security_analyst@1.0.1`
+  3. `publish_verdict` (Run) prints `risk_assessment.md` and republishes the agent outputs as plain step outputs for the Output tab
+
+## The agent
+
+Project-scoped agent `ca_security_analyst` (AI > Worker Agents > Security Analyst). The UI adds the `ca_` prefix to custom agent IDs.
+
+- Connector: `account.harnessAnthropic`, the Harness-managed Anthropic connector. No personal API keys
+- `max_turns: "25"`
+- The prompt limits reads to `findings.txt` and the files named in the findings, and says that an exploitable ERROR-level finding is a FAIL
+
+To change it, fetch the wrapper, edit `spec`, set a new `version`, and update:
+
+```bash
+harness --profile scdemo get agent ca_security_analyst --org acme_corp --project web_apps --json > agent.json
+# edit spec and version, then:
+harness --profile scdemo update agent ca_security_analyst --org acme_corp --project web_apps -f agent.json
+```
+
+Then repin `agentName` in both pipeline files. `-o` on `get agent` means "write to file", not "output format".
 
 ## Requirements
 
 - A `security_scan` stage with a Run step `run_semgrep` that outputs `FINDINGS_SUMMARY` (findings joined with ` | `) and `FINDINGS_COUNT`
-- Project secret `gemini_api_key_seanc`
+- Worker Agent feature flags on the account (`ML_ENABLE_AI_AGENTS`, `HARNESS_TOKEN_INJECT`, `ML_HARNESS_MANAGED_LLM_CONNECTORS`)
 
 ## Outputs
 
 | Variable | Description |
 |----------|-------------|
-| `VERDICT` | `PASS`, `WARN`, `FAIL`, or `UNKNOWN` if the reply has no verdict line |
-| `RISK_ASSESSMENT` | Full text of Gemini's analysis |
-| `FINDINGS_COUNT` | Passed through from the scan |
+| `VERDICT` | `PASS`, `WARN`, or `FAIL` |
+| `RISK_ASSESSMENT` | 3-5 sentence executive summary. The full analysis is in the `publish_verdict` log |
+| `FINDINGS_COUNT` | Number of findings the agent reviewed |
+| `AGENT_COST_USD` | LLM cost of the agent run (about $0.60 on `main`) |
 
 ## Behavior
 
-- No findings: prints "No findings received" and passes without calling Gemini
-- API error: prints the error and the raw findings, verdict `UNKNOWN`; the stage still passes
+- `main` keeps the `java-html-string-concat` ERROR finding on purpose (TALK_TRACK.md depends on it). The agent traces the data flow, sees that only server-side values (`APP_VERSION`, the hostname) reach the HTML, and returns `WARN` with the `escapeHtml` fix. That's the demo point: the scanner says ERROR, the agent reads the code and explains the real risk. The `demo/clean` branch has the fix
+- `FAIL` is for ERROR findings the agent judges exploitable as written
 - The verdict is informational. Nothing gates on it yet
 
 ## Gotchas
 
-- Run step outputs come from shell variables set by the command, not from `$DRONE_OUTPUT`. Writing to `$DRONE_OUTPUT` leaves the outputs empty.
-- Harness resolves expressions anywhere in the script, comments included. Never write a literal expression in the command; read values from `envVariables`.
+- The Agent step expands into a step group at runtime. The inner step is `<agent>_<major>`, so outputs are at `steps.security_agent.steps.ca_security_analyst_1.output.outputVariables.<NAME>`. A major version bump changes that path.
+- Agent outputs are declared in the prompt ("output a variable X"), not with `outputVariables`.
+- Keep agent steps in CI stages. In CD and Custom stages agent output variables can go missing.
+- If you add a `permissions:` block to the stage, include `ai_llm_gateway: access`, or managed-connector calls fail.
+- Managed LLM calls go through the LLM Gateway, which has a monthly cap. Keep runs manual; AEs use pre-baked executions.
+- Run step outputs come from shell variables set by the command, not from `$DRONE_OUTPUT`.
+- Harness Cloud provisioning can be slow: Initialize took 10 minutes on run #15 (Oct 16). The agent itself takes about 1.5 minutes.
+- Harness resolves expressions anywhere in the script, comments included. Read values from `envVariables`.
 
 ## Demo talking point
 
-"The scanner tells you what it found. The AI analyst tells you what it means for the business and what to fix first, right in the pipeline."
+"The scanner tells you what it found. The agent reads the code and tells you what it means for the business and exactly what to change. It runs as a governed pipeline step on Harness's managed model connector, not on someone's personal API key."
