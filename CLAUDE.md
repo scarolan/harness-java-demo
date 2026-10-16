@@ -2,6 +2,10 @@
 
 > If you're an AI agent starting a fresh session, read this first.
 
+> **Work in progress (branch `worker-agent-security-analyst`):** stage 3 is being moved from the
+> Gemini template to a Harness Worker Agent. Read `docs/HANDOFF-worker-agent.md` before doing anything
+> else; parts of this file (stage 3, the AI section, the Gemini secret) are out of date on this branch.
+
 ## What this repo is
 
 The **Java Demo** pipeline for the `scdemo` Harness account. It lives in the
