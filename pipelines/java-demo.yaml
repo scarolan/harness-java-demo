@@ -68,80 +68,26 @@ pipeline:
     - stage:
         name: Security Scan
         identifier: security_scan
-        type: SecurityTests
-        spec:
-          cloneCodebase: true
-          infrastructure:
-            type: KubernetesDirect
+        description: Semgrep SAST scan; exports FINDINGS_SUMMARY and FINDINGS_COUNT for the AI Security Analyst
+        template:
+          templateRef: org.demo_security_scan
+          versionLabel: v1
+          templateInputs:
+            type: SecurityTests
             spec:
-              connectorRef: org.k8s_local
-              namespace: harness-ci
-              automountServiceAccountToken: true
-              os: Linux
-          execution:
-            steps:
-              - step:
-                  name: Run Semgrep
-                  identifier: run_semgrep
-                  type: Run
-                  spec:
-                    connectorRef: org.dockerhub_public
-                    image: semgrep/semgrep:latest
-                    shell: Sh
-                    command: |
-                      semgrep scan --config /harness/.semgrep.yml --metrics off --sarif --output /harness/semgrep.sarif /harness/app
-                      echo "SARIF output:"
-                      python3 -c "
-                      import json
-                      with open('/harness/semgrep.sarif') as f:
-                          d = json.load(f)
-                      rules = {r['id']: r for r in d.get('runs',[{}])[0].get('tool',{}).get('driver',{}).get('rules',[])}
-                      results = d.get('runs',[{}])[0].get('results',[])
-                      print(f'Rules: {len(rules)}')
-                      print(f'Results: {len(results)}')
-                      findings = []
-                      for r in results:
-                          rid = r.get('ruleId','unknown')
-                          msg = r.get('message',{}).get('text','')
-                          rule = rules.get(rid,{})
-                          lvl = (r.get('level') or rule.get('defaultConfiguration',{}).get('level','warning')).upper()
-                          locs = r.get('locations',[])
-                          phys = locs[0].get('physicalLocation',{}) if locs else {}
-                          uri = phys.get('artifactLocation',{}).get('uri','unknown')
-                          line = phys.get('region',{}).get('startLine','?')
-                          help_text = rule.get('help',{}).get('text','')
-                          findings.append(f'[{lvl}] {rid} at {uri}:{line} -- {msg}')
-                          if help_text:
-                              findings.append(f'    Help: {help_text[:200]}')
-                      summary = chr(10).join(findings)
-                      with open('/tmp/findings_summary', 'w') as f:
-                          f.write(summary.replace(chr(10), ' | '))
-                      with open('/tmp/findings_count', 'w') as f:
-                          f.write(str(len(results)))
-                      "
-                      # Harness reads Run step outputs from shell variables, not $DRONE_OUTPUT
-                      FINDINGS_SUMMARY="$(cat /tmp/findings_summary)"
-                      FINDINGS_COUNT="$(cat /tmp/findings_count)"
-                    outputVariables:
-                      - name: FINDINGS_SUMMARY
-                      - name: FINDINGS_COUNT
-              - step:
-                  name: SAST Scan
-                  identifier: sast_scan
-                  type: Semgrep
-                  spec:
-                    mode: ingestion
-                    config: default
-                    target:
-                      type: repository
-                      name: harness_java_demo
-                      variant: <+codebase.branch>
-                    ingestion:
-                      file: /harness/semgrep.sarif
-                    advanced:
-                      log:
-                        level: info
-                      fail_on_severity: critical
+              infrastructure:
+                type: KubernetesDirect
+                spec:
+                  connectorRef: org.k8s_local
+              execution:
+                steps:
+                  - step:
+                      identifier: sast_scan
+                      type: Semgrep
+                      spec:
+                        target:
+                          type: repository
+                          name: harness_java_demo
     - stage:
         name: AI Security Analyst
         identifier: ai_security_analyst
