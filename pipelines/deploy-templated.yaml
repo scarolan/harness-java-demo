@@ -106,7 +106,7 @@ pipeline:
                       identifier: security_agent
                       type: Agent
                       spec:
-                        agentName: ca_security_analyst@1.0.3
+                        agentName: ca_security_analyst
     - stage:
         name: Deploy to Dev
         identifier: deploy_to_dev
