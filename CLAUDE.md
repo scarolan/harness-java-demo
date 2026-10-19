@@ -89,7 +89,7 @@ This repo follows the bootstrap pattern from `harness-account-bootstrap`:
 | Template (approval) | `org.demo_approval` v1 | org |
 | Template (security scan) | `org.demo_security_scan` v1 | org |
 | Template (AI analyst) | `org.demo_ai_security_analyst` v1 | org |
-| Worker Agent | `ca_security_analyst` 1.0.3 | project |
+| Worker Agent | `ca_security_analyst` stable (1.0.4) | project |
 | LLM connector (managed) | `account.harnessAnthropic` | account |
 
 **Container images go to Harness Artifact Registry**: `scdemo.harness.io/oci/docker/harness-java-demo`
@@ -159,7 +159,7 @@ the delegate cluster is arm64) with `cloneCodebase: true`. It:
    - `FINDINGS_SUMMARY` — pipe-delimited findings from Semgrep
    - `FINDINGS_COUNT` — number of issues found
 2. Writes the findings to `/harness/.agent/output/findings.txt` (`stage_findings` step)
-3. Runs the Worker Agent `ca_security_analyst@1.0.3` (`security_agent` step) through the
+3. Runs the stable version of the Worker Agent `ca_security_analyst` (`security_agent` step, 1.0.4 on run #28) through the
    Harness-managed `account.harnessAnthropic` connector. The agent reads only `findings.txt` and the
    files the findings name, with `max_turns: "25"`
 4. Republishes the agent's outputs for the Output tab (`publish_verdict` step):

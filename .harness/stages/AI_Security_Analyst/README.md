@@ -10,7 +10,7 @@ The stage is the org template `org.demo_ai_security_analyst` v1, defined in `har
 - **`cloneCodebase: true`** so the agent can read the files named in the findings under `/harness`.
 - **Steps:**
   1. `stage_findings` (Run) writes `FINDINGS_SUMMARY` to `/harness/.agent/output/findings.txt`, the agent's shared directory
-  2. `security_agent` (Agent) runs `ca_security_analyst@1.0.3`
+  2. `security_agent` (Agent) runs the stable version of `ca_security_analyst` (1.0.4 on run #28). `agentName` has no version
   3. `publish_verdict` (Run) prints `risk_assessment.md` and republishes the agent outputs as plain step outputs for the Output tab
 
 ## The agent
@@ -21,17 +21,13 @@ Project-scoped agent `ca_security_analyst` (AI > Worker Agents > Security Analys
 - The template's Agent step also sets `llmConnector: account.harnessAnthropic`. An account OPA policy blocks Agent steps that don't set it
 - `max_turns: "25"`
 - The prompt limits reads to `findings.txt` and the files named in the findings, and says that an exploitable ERROR-level finding is a FAIL
-- The prompt doesn't name a language. `harness-dotnet-demo` runs the same agent and template on C# findings. 1.0.2 said "Java web app"; 1.0.3 dropped it
+- The prompt doesn't name a language. `harness-dotnet-demo` runs the same agent and template on C# findings. 1.0.2 said "Java web app"; 1.0.3 dropped it. 1.0.4 says "a repository's SAST findings" and adds SQL and shell injection as examples of an exploitable ERROR
 
-To change it, fetch the wrapper, edit `spec`, set a new `version`, and update:
+The agent is code in `harness-account-bootstrap` (`agents/ca_security_analyst.yaml`), which creates it in `web_apps`. Change the prompt there, not with `harness update agent`. The pipeline runs the stable version, so a new stable version needs no change here. To see what's live:
 
 ```bash
-harness --profile scdemo get agent ca_security_analyst --org acme_corp --project web_apps --json > agent.json
-# edit spec and version, then:
-harness --profile scdemo update agent ca_security_analyst --org acme_corp --project web_apps -f agent.json
+harness --profile scdemo get agent ca_security_analyst --org acme_corp --project web_apps
 ```
-
-Then repin `agentName` in both pipeline files (it's in the stage's `templateInputs`). `-o` on `get agent` means "write to file", not "output format".
 
 ## Requirements
 
