@@ -38,7 +38,7 @@ trap "rm -f $RENDERED" EXIT
 envsubst '${ACCOUNT_ID} ${ACCOUNT_ID_ORIG} ${ORG_ID} ${PROJECT_ID} ${REPO_NAME} ${K8S_CONNECTOR} ${DOCKER_CONNECTOR} ${DEMO_NAMESPACE} ${ENV_REF} ${SERVICE_REF} ${INFRA_DEF} ${INFRA_DEF_PROD} ${PROD_NAMESPACE} ${IMAGE_REPO} ${IMAGE_PATH} ${RELEASE_NAME}' < "$PIPELINE_FILE" > "$RENDERED"
 
 # Check for unsubstituted variables
-REMAINING=$(grep -oP '\$\{[A-Z_]+\}' "$RENDERED" || true)
+REMAINING=$(grep -oE '\$\{[A-Z_]+\}' "$RENDERED" || true)
 if [ -n "$REMAINING" ]; then
   echo "WARNING: Unsubstituted variables found in rendered pipeline:"
   echo "$REMAINING"
