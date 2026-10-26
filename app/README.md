@@ -4,8 +4,10 @@ A minimal Javalin HTTP service with health and version endpoints. Designed to be
 
 ## What's included
 
-- `src/main/java/demo/App.java` — Javalin application and HTTP handlers
-- `src/test/java/demo/AppTest.java` — unit tests
+- `src/main/java/demo/App.java` — Javalin application and routes
+- `src/main/java/demo/IndexPage.java`, `HostInfo.java`, `RuntimeInfo.java`, `Uptime.java` — what the routes return, one class each
+- `src/test/java/demo/` — a test class per source class, so Test Intelligence can map each test to the code it covers. `AppTest` calls the endpoints over HTTP
+- `pom.xml` — JaCoCo writes the coverage report to `target/site/jacoco/jacoco.xml`
 - `Dockerfile` — multi-stage build using `eclipse-temurin:21-jdk` and `eclipse-temurin:21-jre-alpine`
 - `helm/demo-app/` — Helm chart for k8s deployment
 
@@ -37,6 +39,7 @@ helm upgrade --install demo-app helm/demo-app -n demo --create-namespace
 | `/` | HTML index page |
 | `/health` | JSON health check (used by k8s probes) |
 | `/version` | JSON version + hostname |
+| `/runtime` | JSON Java version, JVM, OS, and heap |
 
 ## Customization
 

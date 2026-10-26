@@ -74,4 +74,18 @@ class AppTest {
         assertTrue(response.body().contains("version"));
         assertTrue(response.body().contains("hostname"));
     }
+
+    @Test
+    void testRuntimeEndpoint() throws Exception {
+        HttpRequest request = HttpRequest.newBuilder()
+            .uri(URI.create("http://localhost:" + port + "/runtime"))
+            .GET()
+            .build();
+        HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+
+        assertEquals(200, response.statusCode());
+        assertTrue(response.headers().firstValue("Content-Type").orElse("").contains("application/json"));
+        assertTrue(response.body().contains("java_version"));
+        assertTrue(response.body().contains("heap_max_mb"));
+    }
 }
