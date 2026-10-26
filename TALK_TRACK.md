@@ -36,7 +36,7 @@ Teams that want security baked into their pipeline, not bolted on after. They mi
 ### Before the call
 
 Make sure:
-- The XSS vulnerability exists on main (the `indexHtml()` method in App.java has no escaping)
+- The XSS vulnerability exists on main (`IndexPage.render()` in IndexPage.java has no escaping)
 - No open fix PRs (close/reject any leftover AIDA PRs so the demo is fresh)
 - Pipeline has run at least once so the cache is warm (~2 min runs vs ~5 min cold)
 - Harness Code repo settings are enabled: Secret Scanning, Vulnerability Scanning (block), AI Code Review
@@ -159,6 +159,20 @@ Use a completed execution; don't run this live. Run #23 is the pre-baked failure
 
 **Note for the SE:** The analysis reads only the log, so it's only as good as the log. The `/health` test prints the response body on failure for this reason. With a bare `assertTrue`, the analysis can only guess.
 
+### Optional: Faster Builds and Coverage (2 min)
+
+Use completed executions; don't run this live. Build and Test runs on Harness Cloud (Linux/Arm64) with Build Intelligence, Cache Intelligence and Test Intelligence on.
+
+- Open run #58 (`QBbDFUxBR12LeJbJdRpMJA`) and click into **Build and Test**. It rebuilt a commit that changed no Java, so Build Intelligence restored the whole Maven build from cache and skipped the tests. Point out the time-saved badge on the stage (about a minute)
+
+> "Most commits don't touch most of the code. Harness remembers what it already built and tested, so this build skipped work it had already done. On a real codebase that's minutes per build, every build, with nothing to set up: the build machines are Harness Cloud."
+
+- Open run #59 (`RAgrwGAARWWEJHt-VCdGnA`), where a new test was added, so the build ran for real. Show the **Tests** tab (13 tests) and the **Coverage** tab, which JaCoCo fills in
+
+> "When code does change, the tests run and coverage is tracked on every build, so you see the trend, not a number someone pasted into a wiki."
+
+**Note for the SE:** Test Intelligence is on and picks the right tests (for a change to `Uptime.java` it selects only the Uptime and App tests), but on Harness Cloud it still runs all of them. That's a Harness bug that's been reported; see `.harness/stages/demo_build_and_test/README.md`. Don't promise test skipping from this demo yet.
+
 ---
 
 ## Objection handling
@@ -178,6 +192,7 @@ Use a completed execution; don't run this live. Run #23 is the pre-baked failure
 - Don't promise AIDA auto-fix via API or MCP — it's UI-only as of now
 - If AIDA's suggested fix has obvious errors (missing imports, etc.), lean into it: "This is why we have the AI code reviewer as a second layer"
 - Don't sit in silence during the build — narrate what's happening
+- Don't show Test Intelligence skipping tests: on this demo it selects them but still runs every test (a reported Harness bug)
 - Don't compare to specific competitors by name unless they bring it up
 - Don't show account-level settings or admin config
 
@@ -197,7 +212,7 @@ Before the demo, ask:
 After each demo:
 1. Close/reject any open AIDA PRs
 2. Delete the fix branches AIDA created
-3. Verify the vulnerability still exists: `grep -n "getVersion\|getHostname" app/src/main/java/demo/App.java` — should show raw `.replace()` without `escapeHtml()`
+3. Verify the vulnerability still exists: `grep -n "getVersion\|getHostname" app/src/main/java/demo/IndexPage.java` — should show raw `.replace()` without `escapeHtml()`
 4. The pipeline trigger may have fired from the demo — that's fine, it'll fail at SAST as expected
 
 For Mode 2 full deployment demos, use a pre-staged `demo/clean` branch or merge-then-revert workflow.

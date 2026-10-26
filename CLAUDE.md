@@ -19,7 +19,7 @@ Pipeline Studio and pre-baked execution results — they never execute pipelines
 
 | # | Stage | Type | Template | What it does |
 |---|-------|------|----------|-------------|
-| 1 | Build and Test | CI | `org.demo_build_and_test` v2 | Maven build, Docker push to Harness Artifact Registry, Aqua Trivy scan of the image |
+| 1 | Build and Test | CI | `org.demo_build_and_test` v3 (Harness Cloud Arm64) | Maven build with Test, Build and Cache Intelligence, JaCoCo coverage upload, Docker push to Harness Artifact Registry, Aqua Trivy scan of the image |
 | 2 | Security Scan | SecurityTests | `org.demo_security_scan` v1 | Semgrep SAST scan with `.semgrep.yml`, exports findings as output variables |
 | 3 | AI Security Analyst | CI | `org.demo_ai_security_analyst` v1 (Harness Cloud) | Worker Agent `ca_security_analyst` reads the stage 2 findings and the flagged code, returns a risk assessment and verdict |
 | 4 | Deploy to Dev | Deployment | `org.demo_deploy_k8s` v1 | Rolling deploy to `java-demo-dev` namespace + smoke test |
@@ -34,7 +34,7 @@ Both files must stay in sync. When editing the pipeline, update both.
 
 ## AE demo moments
 
-Four key moments the AE can show:
+Five key moments the AE can show:
 
 1. **Step catalog** — click "+" in any stage to show the built-in step library
 2. **Governance enforcement** — delete the Approve for Production stage and try to run; OPA policy (`require_approval_before_prod`) blocks execution at the account level
@@ -45,6 +45,12 @@ Four key moments the AE can show:
    both fixes. The branch is `main` plus a one-line change in `App.java`. Keep the assertion message in
    `AppTest.testHealthEndpoint` that prints the response body. Without it the log only says
    `expected: <true> but was: <false>` and the analysis guesses (run #22)
+5. **Faster builds and coverage** — run #58 (`QBbDFUxBR12LeJbJdRpMJA`) rebuilt a commit with no Java
+   change: Build Intelligence restored the Maven build from cache and the stage shows the time saved
+   (60 s). Run #59 (`RAgrwGAARWWEJHt-VCdGnA`) added a test, so the tests ran and the Coverage tab
+   has the JaCoCo report. Test Intelligence selects the right tests but still runs all of them on
+   Harness Cloud (a Harness bug, details in `.harness/stages/demo_build_and_test/README.md`), so
+   don't demo test skipping. Both runs are green on all 6 stages
 
 AEs walk through Pipeline Studio and completed executions. They do not run pipelines.
 
@@ -84,7 +90,7 @@ This repo follows the bootstrap pattern from `harness-account-bootstrap`:
 | Connector (HAR push/pull) | `org.harness_artifact_registry` | org |
 | Connector (DockerHub public pulls) | `org.dockerhub_public` | org |
 | Artifact registry (Docker) | `docker` | org |
-| Template (build) | `org.demo_build_and_test` v1 | org |
+| Template (build) | `org.demo_build_and_test` v3 | org |
 | Template (deploy) | `org.demo_deploy_k8s` v1 | org |
 | Template (approval) | `org.demo_approval` v1 | org |
 | Template (security scan) | `org.demo_security_scan` v1 | org |
@@ -145,8 +151,13 @@ pipeline:
 EOF
 ```
 
-**A full run takes about 8 minutes plus the approval wait** with warm caches (run #16, Oct 16).
-The AI Security Analyst stage is about 2 minutes, almost all of it the agent. Cold runs are slower: on
+**A full run takes about 7.5 minutes plus the approval wait** with warm caches (run #58, Oct 26).
+Build and Test is about 2–3 minutes on Harness Cloud, most of it Initialize and the Trivy scan. The AI
+Security Analyst stage is about 2 minutes, almost all of it the agent.
+
+Run the pipeline manually, not from a webhook trigger: on webhook runs the agent fails on turn 1
+with `Not logged in` (run #57). The repo's `.ticonfig.yaml` tells Test Intelligence which non-code
+files to ignore. Cold runs are slower: on
 run #15 the Trivy scan took 5.5 minutes and Harness Cloud's Initialize for stage 3 took 10.
 
 ## AI Security Analyst details
@@ -196,6 +207,7 @@ the platform rejects it.
 | `.harness/` | Harness entity templates (from demo-builder, some now superseded by org-level resources) |
 | `.harness/policies/` | OPA Rego policy files |
 | `.semgrep.yml` | Semgrep rules for the Security Scan stage |
+| `.ticonfig.yaml` | Non-code files Test Intelligence ignores (patterns match one directory level) |
 | `scripts/` | Setup, teardown, and helper scripts |
 | `TALK_TRACK.md` | Demo narrative for SEs |
 | `starters/` | Starter app templates (inherited from demo-builder, not actively used) |
