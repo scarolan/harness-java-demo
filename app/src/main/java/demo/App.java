@@ -22,7 +22,7 @@ public class App {
                     ctx.result(IndexPage.render());
                 })
                 .get("/health", ctx -> ctx.json(Map.of(
-                    "status", "healthy",
+                    "status", "ok",
                     "uptime", Uptime.format()
                 )))
                 .get("/version", ctx -> ctx.json(Map.of(
