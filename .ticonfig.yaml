@@ -1,0 +1,9 @@
+# Non-code files Test Intelligence ignores. A change to any other non-code file
+# (app/pom.xml, the Helm chart) makes TI run every test. Patterns match a single
+# directory level: "**" doesn't reach into subdirectories
+config:
+  ignore:
+    - ".ticonfig.yaml"
+    - ".semgrep.yml"
+    - ".harness/*"
+    - "pipelines/*"

@@ -20,8 +20,11 @@ if [ -z "$PAT" ]; then
   exit 1
 fi
 
+# The versions pipelines/java-demo.yaml uses
 REQUIRED_TEMPLATES=(
-  "demo_build_and_test:v1"
+  "demo_build_and_test:v3"
+  "demo_security_scan:v1"
+  "demo_ai_security_analyst:v1"
   "demo_deploy_k8s:v1"
   "demo_approval:v1"
 )
@@ -37,12 +40,12 @@ for ENTRY in "${REQUIRED_TEMPLATES[@]}"; do
 
   STATUS=$(curl -s -o /dev/null -w "%{http_code}" \
     "https://scdemo.harness.io/template/api/templates/$TMPL?accountIdentifier=$ACCOUNT_ID_ORIG&orgIdentifier=$ORG_ID&versionLabel=$VERSION" \
-    -H "x-api-key: $PAT")
+    -H @<(printf 'x-api-key: %s\n' "$PAT"))
 
   if [ "$STATUS" = "200" ]; then
-    printf "  ✓ %s (v%s)\n" "$TMPL" "$VERSION"
+    printf "  ✓ %s (%s)\n" "$TMPL" "$VERSION"
   else
-    printf "  ✗ %s (v%s) — NOT FOUND\n" "$TMPL" "$VERSION"
+    printf "  ✗ %s (%s) — NOT FOUND\n" "$TMPL" "$VERSION"
     MISSING=$((MISSING + 1))
   fi
 done

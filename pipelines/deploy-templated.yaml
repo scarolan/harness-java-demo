@@ -15,45 +15,25 @@ pipeline:
         identifier: build_and_test
         template:
           templateRef: org.demo_build_and_test
-          versionLabel: v2
+          versionLabel: v3
           templateInputs:
             type: CI
             spec:
-              infrastructure:
-                type: KubernetesDirect
-                spec:
-                  connectorRef: ${K8S_CONNECTOR}
               execution:
                 steps:
                   - step:
                       identifier: run_tests
-                      type: Run
+                      type: Test
                       spec:
                         connectorRef: org.dockerhub_public
                         image: maven:3.9-eclipse-temurin-25
-                        command: |
-                          mkdir -p /root/.m2
-                          cat > /root/.m2/settings.xml << 'SETTINGS'
-                          <settings>
-                            <mirrors>
-                              <mirror>
-                                <id>google-maven-central</id>
-                                <name>Google Maven Central Mirror</name>
-                                <url>https://maven-central.storage.googleapis.com/maven2/</url>
-                                <mirrorOf>central</mirrorOf>
-                              </mirror>
-                            </mirrors>
-                          </settings>
-                          SETTINGS
-                          cd app
-                          mvn package -B -s /root/.m2/settings.xml
+                        command: hcli htx -- mvn -B -f app/pom.xml package
                   - step:
                       identifier: build_push
                       type: BuildAndPushDockerRegistry
                       spec:
                         connectorRef: ${DOCKER_CONNECTOR}
                         repo: ${IMAGE_REPO}
-                        cacheRepo: ${IMAGE_REPO}/cache
                   - step:
                       identifier: aqua_trivy_scan
                       type: AquaTrivy
