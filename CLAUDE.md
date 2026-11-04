@@ -54,6 +54,10 @@ Five key moments the AE can show:
 
 AEs walk through Pipeline Studio and completed executions. They do not run pipelines.
 
+AE access is Account Viewer on all resources (se-account-setup-scdemo `docs/ae-demo-access.md`).
+Moment 2 needs pipeline edit as written, and AEs shouldn't get edit. Port the zero-day
+`demo/no-approval` branch pattern instead. Moments 1 and 4 are untested with viewer-only access.
+
 ## Account and environment
 
 | | Value |
