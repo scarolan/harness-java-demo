@@ -69,7 +69,7 @@ Moment 2 needs pipeline edit as written, and AEs shouldn't get edit. Port the ze
 | **Git host** | `gitprod4.harness.io` (Harness Code) |
 | **Harness profile** | `scdemo` in `~/.harness/credentials` |
 | **Platform** | macOS on Apple Silicon (the `se-macbook-setup` repo) |
-| **K8s** | Rancher Desktop (k3s, arm64) with the Harness delegate `joshua-delegate` |
+| **K8s** | Rancher Desktop (k3s, arm64) with the Harness delegate `se-delegate` |
 | **Container tooling** | Rancher Desktop provides `docker` (via moby). Docker Desktop is NOT installed. |
 
 ## Resource scope
