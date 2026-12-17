@@ -4,10 +4,12 @@ pipeline:
   projectIdentifier: ${PROJECT_ID}
   orgIdentifier: ${ORG_ID}
   tags: {}
+  allowStageExecutions: true
   properties:
     ci:
       codebase:
-        repoName: harness_java_demo
+        connectorRef: org.github
+        repoName: scarolan/harness-java-demo
         build: <+input>
   stages:
     - stage:

@@ -90,7 +90,7 @@ Teams with no CI/CD who deploy manually, have no approval gates, and ship infreq
 ### What's in the pipeline
 - Kaniko builds the app into a container image (no Docker daemon needed)
 - Pushes to Harness Artifact Registry
-- Triggers automatically on push to Harness Code
+- Triggers on GitHub: a pull request runs the CI stages and reports on the PR; a merge to `main` runs the whole pipeline
 - Smoke tests hit `/health` and `/version` after each deploy
 - Approval gate blocks production promotion until a human approves
 

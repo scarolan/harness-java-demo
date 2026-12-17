@@ -83,7 +83,7 @@ Viewers can't run pipelines, so for moment 2 they open run #80 instead of runnin
 | **Account ID** | `MmFlOTM0MmQtYTIxOC00Nz` |
 | **Org** | `acme_corp` |
 | **Project** | `web_apps` |
-| **Git host** | `gitprod4.harness.io` (Harness Code) |
+| **Git host** | GitHub, [`scarolan/harness-java-demo`](https://github.com/scarolan/harness-java-demo) (public), through the org connector `org.github`. Moved from Harness Code on 2026-12-17; the Harness Code repo `acme_corp/web_apps/harness_java_demo` is a read-only archive |
 | **Harness profile** | `scdemo` in `~/.harness/credentials` |
 | **Platform** | macOS on Apple Silicon (the `se-macbook-setup` repo) |
 | **K8s** | Rancher Desktop (k3s, arm64) with the Harness delegate `se-delegate` |
@@ -91,11 +91,11 @@ Viewers can't run pipelines, so for moment 2 they open run #80 instead of runnin
 
 ## Resource scope
 
-This repo follows the bootstrap pattern from `harness-account-bootstrap`:
+This repo follows the platform pattern from `se-account-setup` (scdemo copy: `~/git_repos/se-account-setup-scdemo`; it replaced the retired `harness-account-bootstrap`):
 
 - **Org-level (managed by bootstrap):** connectors (`org.k8s_local`, `org.harness_artifact_registry`, `org.dockerhub_public`), the `docker` artifact registry, stage templates, secrets, RBAC roles, governance policies
 - **Project-level (managed here or via demo setup):** services, environments, infrastructure definitions, pipelines, triggers
-- **Do NOT create or modify org-level resources from this repo.** If an org-level template or connector needs changes, do it in `harness-account-bootstrap`.
+- **Do NOT create or modify org-level resources from this repo.** If an org-level template or connector needs changes, do it in `se-account-setup`.
 
 ## Key identifiers
 
@@ -129,30 +129,29 @@ This repo follows the bootstrap pattern from `harness-account-bootstrap`:
 - Harness creates the pod pull secret at deploy time from `<+artifacts.primary.imagePullSecret>` (the
   `dockercfg` value in the service's values override). Nothing needs to exist in the cluster beforehand.
 
-## Pipeline storage: REMOTE on Harness Code
+## Pipeline storage: REMOTE on GitHub
 
-The pipeline is stored as **REMOTE** in this Harness Code repo (`harness_java_demo`).
-Harness reads `pipelines/java-demo.yaml` from git at execution time.
+The pipeline is stored as **REMOTE** in this GitHub repo (`scarolan/harness-java-demo`, connector
+`org.github`). Harness reads `pipelines/java-demo.yaml` from git at execution time. Until 2026-12-17 it
+lived in Harness Code, where a URL bug (`:80scm`) broke every UI save; on GitHub a Pipeline Studio save
+commits to the repo, so pull before you edit locally.
 
-### Known bug: 80scm error
+### Triggers
 
-The Harness Code internal API has a URL construction bug where port `80` and path `/scm`
-get concatenated as `:80scm`, causing all UI saves to fail with:
+Both are in `.harness/trigger/` and point at GitHub:
 
-```
-parse "http://code-api.harness.svc.cluster.local:80scm/..." invalid port
-```
-
-**Workaround:** Never save pipeline changes through the UI. Edit locally and `git push`.
-The pipeline picks up changes from git on the next execution. This bug is filed with
-Harness engineering.
+- `on_pull_request`: a PR to `main` (opened, reopened, new commits) runs only the CI stages, Build and Test,
+  Security Scan and AI Security Analyst (`stagesToExecute`, which needs `allowStageExecutions: true`), and
+  reports the result on the PR. It doesn't deploy.
+- `on_push_main`: a merge to `main` runs the whole pipeline. It deploys to dev, then waits at the
+  production approval, which times out if nobody approves.
 
 ## How to make pipeline changes
 
 1. Edit `pipelines/java-demo.yaml` (resolved) and `pipelines/deploy-templated.yaml` (templated)
 2. Keep both files in sync: `./scripts/validate.sh` renders the templated file with `.env` and fails,
    showing the diff, if it doesn't match `java-demo.yaml`
-3. `git add`, `git commit`, `git push` — the remote is Harness Code at gitprod4.harness.io
+3. `git add`, `git commit`, `git push` — `origin` is GitHub (`scarolan/harness-java-demo`); open a PR, and the PR trigger runs the CI stages on it
 4. The pipeline automatically picks up the new YAML on next run
 5. Do NOT try to save via the Harness UI (80scm bug)
 
@@ -204,7 +203,7 @@ the delegate cluster is arm64) with `cloneCodebase: true`. It:
 sees that only server-side values reach the HTML, and returns `VERDICT=WARN` with the fix. FAIL is for
 ERROR findings it judges exploitable. Agent details, how to
 publish a new version, and gotchas are in `.harness/stages/AI_Security_Analyst/README.md`. The template
-is defined in `harness-account-bootstrap`. Its only runtime input is `agentName`. The Agent step sets
+is defined in `se-account-setup`. Its only runtime input is `agentName`. The Agent step sets
 `llmConnector: account.harnessAnthropic`, which the account policy for Agent steps requires.
 
 ## OPA governance
@@ -235,7 +234,7 @@ the platform rejects it.
 
 ## Conventions
 
-- **Git provider is Harness Code.** Do not suggest GitHub, GitLab, or any external host.
+- **Git provider is GitHub** (`scarolan/harness-java-demo`, since 2026-12-17). Pipeline YAML, codebase, the service's Helm chart and the triggers all read it through `org.github`. Don't push to the archived Harness Code repo.
 - **Never commit secrets.** Credentials go in Harness secrets or `~/.harness/credentials`.
 - **Keep the app simple.** The pipeline is the star, not the application.
 - **Two pipeline files, always in sync.** `java-demo.yaml` is what runs. `deploy-templated.yaml` is the parameterized source of truth.
@@ -251,9 +250,9 @@ the platform rejects it.
 ## DON'T
 
 - Don't save pipeline changes through the Harness UI (80scm bug)
-- Don't create or modify org-level resources from this repo — that's `harness-account-bootstrap`
+- Don't create or modify org-level resources from this repo — that's `se-account-setup`
 - Don't remove the Approval stage from the committed pipeline (OPA enforces it)
-- Don't change org-level template identifiers or version labels without checking `harness-account-bootstrap`
+- Don't change org-level template identifiers or version labels without checking `se-account-setup`
 - Don't commit secrets, tokens, or credentials
 - Don't break the cross-stage variable passing between Security Scan and AI Security Analyst
 

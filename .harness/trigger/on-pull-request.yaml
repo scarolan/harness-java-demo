@@ -1,0 +1,41 @@
+trigger:
+  name: On Pull Request
+  identifier: on_pull_request
+  description: A pull request to main on GitHub runs the CI stages (build and test, security scan, AI Security Analyst) and reports back to the PR. It doesn't deploy.
+  orgIdentifier: ${ORG_ID}
+  projectIdentifier: ${PROJECT_ID}
+  pipelineIdentifier: java_demo
+  enabled: true
+  stagesToExecute:
+    - build_and_test
+    - security_scan
+    - ai_security_analyst
+  source:
+    type: Webhook
+    spec:
+      type: Github
+      spec:
+        type: PullRequest
+        spec:
+          connectorRef: org.github
+          repoName: scarolan/${REPO_NAME}
+          autoAbortPreviousExecutions: true
+          payloadConditions:
+            - key: targetBranch
+              operator: Equals
+              value: main
+          headerConditions: []
+          actions:
+            - Open
+            - Reopen
+            - Synchronize
+  inputYaml: |
+    pipeline:
+      identifier: java_demo
+      properties:
+        ci:
+          codebase:
+            build:
+              type: PR
+              spec:
+                number: <+trigger.prNumber>

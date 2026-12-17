@@ -13,9 +13,10 @@ service:
             type: HelmChart
             spec:
               store:
-                type: HarnessCode
+                type: Github
                 spec:
-                  repoName: ${REPO_NAME}
+                  connectorRef: org.github
+                  repoName: scarolan/${REPO_NAME}
                   gitFetchType: Branch
                   folderPath: app/helm/demo-app
                   branch: main

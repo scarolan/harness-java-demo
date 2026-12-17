@@ -7,7 +7,7 @@ source .env
 export ACCOUNT_ID ACCOUNT_ID_ORIG ORG_ID PROJECT_ID REPO_NAME K8S_CONNECTOR DOCKER_CONNECTOR DEMO_NAMESPACE ENV_REF SERVICE_REF INFRA_DEF INFRA_DEF_PROD PROD_NAMESPACE IMAGE_REPO IMAGE_PATH
 
 # Connectors (flat format — no wrapper). The Artifact Registry connector is org-level
-# (org.harness_artifact_registry, from harness-account-bootstrap), so it isn't created here.
+# (org.harness_artifact_registry, from se-account-setup), so it isn't created here.
 envsubst < .harness/connectors/harness-code.yaml | harness create connector --org $ORG_ID --project $PROJECT_ID -f -
 envsubst < .harness/connectors/docker-hub-public.yaml | harness create connector --org $ORG_ID --project $PROJECT_ID -f -
 
@@ -31,9 +31,9 @@ envsubst < .harness/trigger/on-push-main.yaml | harness create trigger --org $OR
 
 ## Contents
 
-- `connectors/harness-code.yaml` — Harness Code git connector (for codebase + triggers)
+- `connectors/harness-code.yaml` — Harness Code git connector, from before the move to GitHub (2026-12-17). The pipeline, service and triggers now use the org connector `org.github`
 - `connectors/docker-hub-public.yaml` — Anonymous Docker Hub connector (for pulling public images in CI Run steps)
-- `service/k8s-helm.yaml` — Kubernetes service with Helm chart from Harness Code + DockerRegistry artifact
+- `service/k8s-helm.yaml` — Kubernetes service with Helm chart from GitHub (`org.github`) + DockerRegistry artifact
 - `environment/dev.yaml` — PreProduction environment definition
 - `environment/prod.yaml` — Production environment definition
 - `infrastructure/k8s-demo.yaml` — k8s infra def for dev (demo namespace)

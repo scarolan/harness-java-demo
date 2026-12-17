@@ -16,6 +16,6 @@ If your tool doesn't read `CLAUDE.md` by default, treat this file and `CLAUDE.md
 
 ## Key context
 
-- Pipeline changes must be pushed via git (Harness UI save is broken — 80scm bug)
+- The repo is on GitHub (`scarolan/harness-java-demo`); a PR runs the CI stages, a merge to `main` runs the whole pipeline
 - This demo is shared with AEs who walk through Pipeline Studio but never run pipelines
-- Org-level resources (templates, connectors) are managed in `harness-account-bootstrap`, not here
+- Org-level resources (templates, connectors) are managed in `se-account-setup`, not here
