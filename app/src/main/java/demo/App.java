@@ -21,6 +21,7 @@ public class App {
                     ctx.contentType("text/html");
                     ctx.result(IndexPage.render());
                 })
+                // The deploy stages smoke-test this endpoint
                 .get("/health", ctx -> ctx.json(Map.of(
                     "status", "healthy",
                     "uptime", Uptime.format()
