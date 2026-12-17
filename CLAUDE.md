@@ -36,27 +36,44 @@ Both files must stay in sync. When editing the pipeline, update both.
 
 Five key moments the AE can show:
 
+**Pre-baked runs expire from the UI after 30 days.** The execution list only shows the last 30 days.
+Older runs still come back from the API, so check in the UI before a demo, and re-run from the demo
+branches below when they age out. Current runs (Dec 16–17, 2026):
+
+| Moment | Run | Branch |
+|---|---|---|
+| Hero run, AI verdict, time saved | #79 `tBTd4o1XQeu1nXcIwiOTMg` | `main` |
+| Governance block | #80 `fY7NYTzoSQWf_GaU3HoOPQ` | `demo/no-approval` |
+| Failed build, explained | #81 `Bfh1gSVxR-ywHzcCzq2LYA` | `demo/broken-health` |
+| Test Intelligence and coverage | #83 `x8gDl4OZQuCB5jrZmAr8MA` | `demo/tests-and-coverage` |
+
 1. **Step catalog** — click "+" in any stage to show the built-in step library
-2. **Governance enforcement** — delete the Approve for Production stage and try to run; OPA policy (`require_approval_before_prod`) blocks execution at the account level
-3. **AI in the pipeline** — the AI Security Analyst stage runs a Harness Worker Agent on the Harness-managed Anthropic connector (no personal API keys). It reads the SAST findings and the flagged source, and produces a risk assessment with severity, business impact, and a code-level fix for each finding. The Output tab shows RISK_ASSESSMENT, VERDICT, FINDINGS_COUNT, and AGENT_COST_USD; the Publish Verdict log has the full analysis. Use run #28 (`XduMaccATbucllxl8KZVzw`), green on all 6 stages with both org templates and agent 1.0.4. It ran from a test branch with the same code as `main`
-4. **Failed build, explained** — open run #23 (`OvfsF6O0Q52D1svn8XqhRg`), the pre-baked failure from the
-   `demo/broken-health` branch, and click **Analyze Error**. The Expert Agent reads the Run Tests log and finds
+2. **Governance enforcement** — the account OPA policy `require_approval_before_prod` blocks any run that
+   deploys to prod without an earlier Approval stage. Branch `demo/no-approval` is `main` minus the
+   Approve for Production stage (in both pipeline files). Run the pipeline from it (Run → Git branch
+   `demo/no-approval`, codebase branch the same) and it's rejected before any stage starts with "Stage
+   'Deploy to Prod' deploys to production but no approval stage precedes it." Run #80 is the pre-baked block, for
+   viewers who can't run pipelines. Never merge the branch; rebase it on `main` when the pipeline changes
+3. **AI in the pipeline** — the AI Security Analyst stage runs a Harness Worker Agent on the Harness-managed Anthropic connector (no personal API keys). It reads the SAST findings and the flagged source, and produces a risk assessment with severity, business impact, and a code-level fix for each finding. The Output tab shows RISK_ASSESSMENT, VERDICT, FINDINGS_COUNT, and AGENT_COST_USD; the Publish Verdict log has the full analysis. Use run #79: green on all 6 stages, `VERDICT=WARN` with 4 findings, and the approval message shows the verdict
+4. **Failed build, explained** — open run #81, the pre-baked failure from the `demo/broken-health` branch, and
+   click **Analyze Error**. The Expert Agent reads the Run Tests log and finds
    the cause: `/health` returns `"ok"` but the test expects `"healthy"`. It names `AppTest.java:59` and gives
    both fixes. The branch is `main` plus a one-line change in `App.java`. Keep the assertion message in
    `AppTest.testHealthEndpoint` that prints the response body. Without it the log only says
-   `expected: <true> but was: <false>` and the analysis guesses (run #22)
-5. **Faster builds and coverage** — run #58 (`QBbDFUxBR12LeJbJdRpMJA`) rebuilt a commit with no Java
-   change: Build Intelligence restored the Maven build from cache and the stage shows the time saved
-   (60 s). Run #59 (`RAgrwGAARWWEJHt-VCdGnA`) added a test, so the tests ran and the Coverage tab
-   has the JaCoCo report. Test Intelligence selects the right tests but still runs all of them on
-   Harness Cloud (a Harness bug, details in `.harness/stages/demo_build_and_test/README.md`), so
-   don't demo test skipping. Both runs are green on all 6 stages
+   `expected: <true> but was: <false>` and the analysis guesses (run #22). The Tests tab shows the failed test
+5. **Faster builds, smarter tests, coverage** — run #79 built a commit that was already built (a docs-only
+   change), so Build Intelligence restored the Maven build from cache, no tests ran, and the stage shows the time
+   saved. Run #83 (`demo/tests-and-coverage`: `main` plus comments in `App.java` and `Uptime.java`) changed only
+   `Uptime.java`, so Test Intelligence ran `UptimeTest` and `AppTest` (8 tests) and skipped the other 5. The
+   Tests tab shows the skips and the Coverage tab has the report. The test report counts each test twice (16 run,
+   10 skipped), so don't quote numbers from it. To get a fresh TI run, commit another harmless change to that
+   branch: an unchanged commit is a Build Intelligence cache hit and runs no tests
 
 AEs walk through Pipeline Studio and completed executions. They do not run pipelines.
 
 AE access is Account Viewer on all resources (se-account-setup-scdemo `docs/ae-demo-access.md`).
-Moment 2 needs pipeline edit as written, and AEs shouldn't get edit. Port the zero-day
-`demo/no-approval` branch pattern instead. Moments 1 and 4 are untested with viewer-only access.
+Viewers can't run pipelines, so for moment 2 they open run #80 instead of running from
+`demo/no-approval`. Moments 1 and 4 are untested with viewer-only access.
 
 ## Account and environment
 
@@ -196,7 +213,7 @@ The `require_approval_before_prod` policy is enforced at the **account level** w
 severity `error` and action `onrun`. Any pipeline in the account that deploys to a `prod`
 environment without an Approval stage earlier in the pipeline is blocked from executing.
 
-This is a key AE demo moment: delete the Approve for Production stage, try to run, and
+This is a key AE demo moment: run from the `demo/no-approval` branch (no Approval stage), and
 the platform rejects it.
 
 ## Directory layout
