@@ -8,6 +8,7 @@ public class Uptime {
     private static final Instant startTime = Instant.now();
     private static final double NANOS_PER_SECOND = 1_000_000_000.0;
 
+    // Time since the JVM loaded this class, shown on /health
     public static String format() {
         return format(Duration.between(startTime, Instant.now()));
     }
