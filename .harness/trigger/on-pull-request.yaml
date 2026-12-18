@@ -1,7 +1,7 @@
 trigger:
   name: On Pull Request
   identifier: on_pull_request
-  description: A pull request to main on GitHub runs the CI stages (build and test, security scan, AI Security Analyst) and reports back to the PR. It doesn't deploy.
+  description: A pull request to main or the vulnerability fixture branch on GitHub runs the CI stages (build and test, security scan, AI Security Analyst) and reports back to the PR. It doesn't deploy.
   orgIdentifier: ${ORG_ID}
   projectIdentifier: ${PROJECT_ID}
   pipelineIdentifier: java_demo
@@ -21,13 +21,11 @@ trigger:
           connectorRef: org.github
           repoName: scarolan/${REPO_NAME}
           autoAbortPreviousExecutions: true
-          payloadConditions:
-            - key: targetBranch
-              operator: Equals
-              value: main
+          payloadConditions: []
           headerConditions: []
-          # Public repo: only PRs from branches in this repo, never from forks, so outside code never runs with the pipeline's credentials
-          jexlCondition: <+trigger.payload.pull_request.head.repo.full_name> == "scarolan/harness-java-demo"
+          # Public repo: only PRs from branches in this repo, never from forks, so outside code never runs with the pipeline's credentials.
+          # Main is the normal target. The remediation PR targets the fixture branch so the initial red fixture PR is never merged.
+          jexlCondition: <+trigger.payload.pull_request.head.repo.full_name> == "scarolan/harness-java-demo" && (<+trigger.payload.pull_request.base.ref> == "main" || <+trigger.payload.pull_request.base.ref> == "demo/commons-text-vulnerability")
           actions:
             - Open
             - Reopen
