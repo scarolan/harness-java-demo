@@ -146,10 +146,10 @@ Both are in `.harness/trigger/` and point at GitHub:
 - `on_push_main`: a merge to `main` runs the whole pipeline. It deploys to dev, then waits at the
   production approval, which times out if nobody approves.
 
-The AI Security Analyst needs the PR trigger to run as `agent_llm_gateway`: without a named
-executor, a webhook run gets no Harness LLM credential and its Agent step fails. The trigger's
-`executor` field is supported on prod-4 since 2026-12-18, and web_apps enforces it
-(`enforce_executor_identity_for_triggers`; se-account-setup `agent_llm.tf`).
+The AI Security Analyst needs a trigger executor. It is `executorInfo` metadata, not YAML:
+`PUT /pipeline/api/triggers/<id>/v2` with `{"yaml": ..., "executorInfo": {"uuid":
+"agent_llm_gateway", "type": "SERVICE_ACCOUNT", ...}}`. web_apps enforces it
+(se-account-setup `agent_llm.tf`).
 
 ## How to make pipeline changes
 
