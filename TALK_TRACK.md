@@ -62,6 +62,7 @@ The expert is intentionally limited to dependency remediation in this repository
 
 ### Harness
 
+- `PIPE_HARNESS_ANNOTATIONS` must be enabled for this account before the Annotations tab will show cards; `hcli annotate` stores them locally either way
 - The GitHub PR and push triggers are enabled on `java_demo`
 - The local delegate is healthy for Semgrep and deployment stages
 - The latest successful PR and full-pipeline runs are available as fallbacks; see `CLAUDE.md` for the current pre-baked runs
@@ -132,16 +133,21 @@ Open the draft PR in GitHub. Show the dependency change, test evidence, remainin
 
 ### Act 5: Harness independently verifies the AI-authored change (4–6 min)
 
-The PR trigger runs Build and Test, Security Scan, and AI Security Analyst without deploying. Follow the GitHub status checks into Harness.
+The PR trigger runs Build and Test, Grype Scan, Supply Chain, Security Scan, and AI Security Analyst without deploying. Follow the GitHub status checks into Harness.
 
 Show:
 
 - Maven build and test results; Test Intelligence and coverage when they add something useful
-- The new container scan and its dependency evidence
+- The new container scan and its dependency evidence; Grype and Trivy findings grouped and de-duplicated by STO
+- The **Supply Chain** tab: the image and digest, **Download SBOM**, SBOM score, and dependency risk summary
+- The **Annotations** card with source and artifact evidence, and the **Coverage** report
 - The Semgrep findings and AI Security Analyst verdict
 - The PR checks reporting back to GitHub
 
 > "Cosmos did the development work, but we don't take its word for it. Harness applies the same CI and security checks to AI-authored code as to human-authored code, and the evidence lands on the PR where the reviewer already works."
+
+> "We also have the artifact's bill of materials. This is the exact image we built: its digest,
+> its components, and its supply-chain risk summary—not a scan detached from the release."
 
 The dependency fix does not necessarily eliminate unrelated SAST findings. A WARN verdict is not a claim of zero vulnerabilities. If the remaining findings are a distraction, show the dependency evidence and say that the analyst is assessing the separate SAST results.
 
@@ -170,6 +176,11 @@ The merge to `main` triggers the full `java_demo` pipeline. Do not start another
 ### Act 7: Deliver to dev and verify the running app (4–6 min)
 
 Show the build, image push to Harness Artifact Registry, deployment to `java-demo-dev`, and smoke test.
+
+Open the **Resilience** stage and its dev-only health probe.
+
+> "After the smoke test, Resilience Testing checks the running dev service again through a
+> scoped HTTP probe. It never touches the production namespace."
 
 > "The merged commit goes through the full delivery path. Harness builds and records the artifact, deploys it, and checks the running application—not just the YAML."
 

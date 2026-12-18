@@ -10,6 +10,9 @@ smoke testing, and human-in-the-loop approvals.
 - **Dockerfile**: Optimized multi-stage build using `eclipse-temurin:21`.
 - **Harness CI/CD Pipeline**:
   - `Build and Test`: Compiles and tests via Maven, builds container image, and pushes to Harness Artifact Registry.
+  - `Grype Scan`: Adds overlapping, non-blocking container findings so STO can group and de-duplicate them with Trivy.
+  - `Supply Chain`: Generates an SPDX SBOM with Syft, uploads JaCoCo coverage even on build-cache hits, and publishes a useful execution annotation.
+  - `Resilience`: Runs a dev-only HTTP health probe through Harness Resilience Testing after the dev deploy.
   - `Deploy to Dev`: Rolls out the image to the `dev` namespace, waits for steady state, and runs a smoke test.
   - `Approve for Production`: Pauses for a manual human approval before proceeding.
   - `Deploy to Prod`: Rolls out to the `prod` namespace after approval.

@@ -6,7 +6,9 @@ A minimal Javalin HTTP service with health and version endpoints. Designed to be
 
 - `src/main/java/demo/App.java` — Javalin application and routes
 - `src/main/java/demo/IndexPage.java`, `HostInfo.java`, `RuntimeInfo.java`, `Uptime.java` — what the routes return, one class each
+- `src/main/java/demo/WorkbenchPage.java`, `Verticals.java`, `ReleasePassport.java`, `Canary.java` and `src/main/resources/static/workbench.{css,js}` — the vertical demo workbench
 - `src/test/java/demo/` — a test class per source class, so Test Intelligence can map each test to the code it covers. `AppTest` calls the endpoints over HTTP
+- `scripts/check-responsive.mjs` — headless-Chromium check that the workbench has no horizontal overflow at 320/390/768/1280px (run against a started app: `node scripts/check-responsive.mjs http://localhost:8080`; needs `playwright-core` and a Chromium install, not part of `mvn verify`)
 - `pom.xml` — JaCoCo writes the coverage report to `target/site/jacoco/jacoco.xml`
 - `Dockerfile` — multi-stage build using `eclipse-temurin:21-jdk` and `eclipse-temurin:21-jre-alpine`
 - `helm/demo-app/` — Helm chart for k8s deployment
@@ -40,9 +42,14 @@ helm upgrade --install demo-app helm/demo-app -n demo --create-namespace
 | `/health` | JSON health check (used by k8s probes) |
 | `/version` | JSON version + hostname |
 | `/runtime` | JSON Java version, JVM, OS, and heap |
+| `/workbench` | Vertical demo workbench: switch between fictional financial, health and manufacturing skins (`#health` etc. selects one) |
+| `/api/verticals` | JSON content and palette for each skin |
+| `/api/release-passport` | JSON release status. The image is unsigned and has no provenance, and the passport says so |
+| `/api/canary` | JSON canary status. Deploys are rolling, so this always reports `stable` with no canary; traffic is not measured or simulated |
 
 ## Customization
 
 - Set `APP_VERSION` env var to control reported version
+- Set `GIT_COMMIT` env var to show a commit in the release passport (otherwise it reports `null`)
 - Set `PORT` env var to change listen port (default: 8080)
 - Extend with your own endpoints in `src/main/java/demo/App.java`
