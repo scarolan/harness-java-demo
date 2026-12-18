@@ -148,7 +148,8 @@ Both are in `.harness/trigger/` and point at GitHub:
 
 The AI Security Analyst needs the PR trigger to run as `agent_llm_gateway`: without a named
 executor, a webhook run gets no Harness LLM credential and its Agent step fails. The trigger's
-`executor` field is supported on prod-4 since 2026-12-18 (se-account-setup `agent_llm.tf`).
+`executor` field is supported on prod-4 since 2026-12-18, and web_apps enforces it
+(`enforce_executor_identity_for_triggers`; se-account-setup `agent_llm.tf`).
 
 ## How to make pipeline changes
 
