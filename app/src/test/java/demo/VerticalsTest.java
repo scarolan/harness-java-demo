@@ -12,11 +12,28 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class VerticalsTest {
     @Test
-    void offersFinancialHealthAndManufacturing() {
+    void offersFinancialHealthManufacturingAndRetail() {
         List<String> ids = Verticals.all().stream().map(Verticals.Vertical::id).toList();
-        assertEquals(List.of("financial", "health", "manufacturing"), ids);
+        assertEquals(List.of("financial", "health", "manufacturing", "retail"), ids);
         assertTrue(Verticals.find(Verticals.DEFAULT_ID).isPresent());
-        assertTrue(Verticals.find("retail").isEmpty());
+        assertTrue(Verticals.find("retail").isPresent());
+    }
+
+    @Test
+    void retailSkinContainsStoreOperationsContent() {
+        Verticals.Vertical retail = Verticals.find("retail").orElseThrow();
+        assertEquals("Acme Retail", retail.label());
+        assertEquals("Northstar Retail Group", retail.company());
+        assertEquals("\uD83D\uDECD\uFE0F", retail.emoji());
+        assertEquals(List.of(
+            "Same-day fulfillment: 96%",
+            "Inventory accuracy: 99.4%",
+            "Returns: 4.2%"), retail.stats());
+        assertEquals(3, retail.operationalFeed().size());
+        assertTrue(retail.releaseChecks().stream().anyMatch(check -> check.contains("Promotion")));
+        assertTrue(retail.releaseChecks().stream().anyMatch(check -> check.contains("Pricing")));
+        assertTrue(retail.releaseChecks().stream().anyMatch(check -> check.contains("Inventory sync")));
+        assertTrue(retail.releaseChecks().stream().anyMatch(check -> check.contains("Customer-data")));
     }
 
     @Test
@@ -36,8 +53,8 @@ class VerticalsTest {
             companies.add(v.company());
             headlines.add(v.headline());
         }
-        assertEquals(3, companies.size());
-        assertEquals(3, headlines.size());
+        assertEquals(4, companies.size());
+        assertEquals(4, headlines.size());
     }
 
     @Test
@@ -48,8 +65,8 @@ class VerticalsTest {
             accents.add(v.palette().accent());
             backgrounds.add(v.palette().background());
         }
-        assertEquals(3, accents.size());
-        assertEquals(3, backgrounds.size());
+        assertEquals(4, accents.size());
+        assertEquals(4, backgrounds.size());
     }
 
     @Test

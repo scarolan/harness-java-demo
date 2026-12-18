@@ -42,7 +42,7 @@ helm upgrade --install demo-app helm/demo-app -n demo --create-namespace
 | `/health` | JSON health check (used by k8s probes) |
 | `/version` | JSON version + hostname |
 | `/runtime` | JSON Java version, JVM, OS, and heap |
-| `/workbench` | Vertical demo workbench: switch between fictional financial, health and manufacturing skins (`#health` etc. selects one) |
+| `/workbench` | Vertical demo workbench: switch between fictional financial, health, manufacturing and Acme Retail skins (`#health` etc. selects one) |
 | `/api/verticals` | JSON content and palette for each skin |
 | `/api/release-passport` | JSON release status. The image is unsigned and has no provenance, and the passport says so |
 | `/api/canary` | JSON canary status. Deploys are rolling, so this always reports `stable` with no canary; traffic is not measured or simulated |

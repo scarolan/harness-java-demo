@@ -7,7 +7,7 @@ import { chromium } from 'playwright-core';
 
 const base = process.argv[2] || 'http://localhost:8080';
 const widths = [320, 390, 768, 1280];
-const skins = ['financial', 'health', 'manufacturing'];
+const skins = ['financial', 'health', 'manufacturing', 'retail'];
 const failures = [];
 
 const browser = await chromium.launch();
@@ -31,11 +31,23 @@ try {
           bodyScroll: document.body.scrollWidth,
           overflowing,
           rings: document.querySelector('.canary-rings').getAttribute('data-state'),
-          unsigned: document.getElementById('passport-body').textContent.includes('unsigned')
+          unsigned: document.getElementById('passport-body').textContent.includes('unsigned'),
+          company: document.getElementById('v-company').textContent,
+          metrics: Array.from(document.querySelectorAll('#v-stats li'), el => el.textContent),
+          feedVisible: !document.getElementById('v-feed-panel').hidden,
+          feedItems: document.querySelectorAll('#v-feed li').length
         };
       });
+      const retailContentOk = skin !== 'retail' || width !== 390 || (
+        r.company === 'Northstar Retail Group'
+        && r.metrics.length === 3
+        && r.metrics.some(metric => metric.includes('Same-day fulfillment'))
+        && r.metrics.some(metric => metric.includes('Inventory accuracy'))
+        && r.metrics.some(metric => metric.includes('Returns'))
+        && r.feedVisible && r.feedItems === 3
+      );
       const ok = r.scrollW <= width && r.bodyScroll <= width && r.overflowing.length === 0
-        && r.rings === 'stable' && r.unsigned;
+        && r.rings === 'stable' && r.unsigned && retailContentOk;
       if (!ok) { failures.push({ width, skin, ...r }); }
       console.log(`${ok ? 'PASS' : 'FAIL'} ${width}px ${skin} scrollW=${r.scrollW} overflow=[${r.overflowing.join('; ')}]`);
     }

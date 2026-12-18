@@ -131,9 +131,12 @@ class AppTest {
         assertEquals(200, response.statusCode());
         assertTrue(response.headers().firstValue("Content-Type").orElse("").contains("application/json"));
         JsonNode body = new ObjectMapper().readTree(response.body());
-        assertEquals(3, body.size());
+        assertEquals(4, body.size());
         assertEquals("financial", body.get(0).get("id").asText());
         assertTrue(body.get(0).has("release_checks"));
+        assertEquals("retail", body.get(3).get("id").asText());
+        assertEquals("Acme Retail", body.get(3).get("label").asText());
+        assertEquals(3, body.get(3).get("operational_feed").size());
     }
 
     @Test

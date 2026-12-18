@@ -17,7 +17,8 @@ public class Verticals {
     public record Vertical(String id, String label, String company, String tagline,
                            String headline, String summary, List<String> releaseChecks,
                            List<String> focusAreas, Palette palette,
-                           String emoji, String art, List<String> stats, String gradient) {
+                           String emoji, String art, List<String> stats,
+                           List<String> operationalFeed, String gradient) {
     }
 
     public static final String DEFAULT_ID = "financial";
@@ -40,6 +41,7 @@ public class Verticals {
             "\uD83C\uDFE6",
             "M4 26 20 12l16 14M8 24v14M20 24v14M32 24v14M4 40h32M2 24h36",
             List.of("Change evidence", "Approval trail", "Fast rollback"),
+            List.of(),
             "#1b3a6b"),
         new Vertical(
             "health",
@@ -58,6 +60,7 @@ public class Verticals {
             "\uD83C\uDFE5",
             "M18 8h4v8h8v4h-8v8h-4v-8h-8v-4h8Z",
             List.of("Privacy review", "Accessible UI", "Clinical sign-off"),
+            List.of(),
             "#d3ece4"),
         new Vertical(
             "manufacturing",
@@ -76,7 +79,30 @@ public class Verticals {
             "\uD83C\uDFED",
             "M20 4a6 6 0 1 0 0 12 6 6 0 0 0 0-12Zm0 4a2 2 0 1 1 0 4 2 2 0 0 1 0-4ZM20 20l3 3 7-1 2 5-4 3 1 7-6 1-3-4-3 4-6-1 1-7-4-3 2-5 7 1Z",
             List.of("Shift-safe deploys", "Line-side tested", "Operator runbook"),
-            "#4a3a1e")
+            List.of(),
+            "#4a3a1e"),
+        new Vertical(
+            "retail",
+            "Acme Retail",
+            "Northstar Retail Group",
+            "Fictional omnichannel retailer",
+            "Launch retail experiences without losing sight of the store floor",
+            "Northstar coordinates storefront, inventory, and fulfillment releases so every promotion reaches customers with accurate prices and stock.",
+            List.of(
+                "Promotion start and end times verified across channels",
+                "Pricing and tax calculations checked against signed-off fixtures",
+                "Inventory sync and oversell safeguards tested",
+                "Customer-data retention and consent handling reviewed"),
+            List.of("Online storefront", "Store associate app", "Fulfillment console"),
+            new Palette("#211332", "#322047", "#fff7fb", "#d8c8e2", "#ff9b8f", "#211332"),
+            "\uD83D\uDECD\uFE0F",
+            "M3 18h25v20H3zM2 18l4-12h20l4 12M3 18c0 3 5 3 5 0 0 3 5 3 5 0 0 3 5 3 5 0 0 3 5 3 5 0 0 3 5 3 5 0M8 38V27h7v11M25 25h4l2 9h7l-2-6h-6M32 40a1 1 0 1 0 .01 0M37 40a1 1 0 1 0 .01 0",
+            List.of("Same-day fulfillment: 96%", "Inventory accuracy: 99.4%", "Returns: 4.2%"),
+            List.of(
+                "09:42 - Spring promotion published to web and mobile",
+                "09:35 - Inventory sync completed across 128 stores",
+                "09:18 - Midwest same-day order wave released to fulfillment"),
+            "#563064")
     );
 
     public static List<Vertical> all() {
