@@ -281,7 +281,7 @@ pipeline:
                     identity: java-demo-dev-health
                     kind: httpProbe
                     duration: 30s
-                    infraReference: dev/chaos_scratch_rt
+                    infraReference: dev/java_demo_dev_infra
                   timeout: 2m
     - stage:
         name: Approve for Production

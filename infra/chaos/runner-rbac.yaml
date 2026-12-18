@@ -1,0 +1,54 @@
+# The service account Harness's delegate-driven chaos runner (DDCR) runs as in the dev
+# namespace. The chaos infrastructure on java_demo_dev_infra names it (serviceAccount:
+# chaos-runner). Without it the runner pod runs as `default`, can't read its own pod, and
+# crash-loops (seen 2026-11-18).
+#
+# The Role is Harness's documented namespace-scoped runner role
+# (developer.harness.io/resilience-testing/chaos-testing/infrastructure/kubernetes/permissions).
+# It's namespace-scoped on purpose: chaos can only touch java-demo-dev, never prod.
+#
+#   kubectl apply -f infra/chaos/runner-rbac.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: chaos-runner
+  namespace: java-demo-dev
+  labels: { app.kubernetes.io/part-of: harness-java-demo }
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: chaos-runner
+  namespace: java-demo-dev
+  labels: { app.kubernetes.io/part-of: harness-java-demo }
+rules:
+  - apiGroups: [apps]
+    resources: [deployments, replicasets, daemonsets, statefulsets]
+    verbs: [create, delete, get, list, patch, update, watch, deletecollection]
+  - apiGroups: [""]
+    resources: [pods, pods/log, secrets, services, configmaps]
+    verbs: [create, delete, get, list, patch, update, watch, deletecollection]
+  - apiGroups: [""]
+    resources: [pods/exec]
+    verbs: [create, get, list, watch]
+  - apiGroups: [""]
+    resources: [events]
+    verbs: [get, list, watch]
+  - apiGroups: [batch]
+    resources: [jobs, cronjobs]
+    verbs: [create, delete, get, list, patch, update, watch, deletecollection]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: chaos-runner
+  namespace: java-demo-dev
+  labels: { app.kubernetes.io/part-of: harness-java-demo }
+subjects:
+  - kind: ServiceAccount
+    name: chaos-runner
+    namespace: java-demo-dev
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: chaos-runner
