@@ -132,16 +132,20 @@ Open the draft PR in GitHub. Show the dependency change, test evidence, remainin
 
 ### Act 5: Harness independently verifies the AI-authored change (4–6 min)
 
-The PR trigger runs Build and Test, Security Scan, and AI Security Analyst without deploying. Follow the GitHub status checks into Harness.
+The PR trigger runs Build and Test, Supply Chain, Security Scan, and AI Security Analyst without deploying. Follow the GitHub status checks into Harness.
 
 Show:
 
 - Maven build and test results; Test Intelligence and coverage when they add something useful
 - The new container scan and its dependency evidence
+- The **Supply Chain** tab: the image and digest, **Download SBOM**, SBOM score, and dependency risk summary
 - The Semgrep findings and AI Security Analyst verdict
 - The PR checks reporting back to GitHub
 
 > "Cosmos did the development work, but we don't take its word for it. Harness applies the same CI and security checks to AI-authored code as to human-authored code, and the evidence lands on the PR where the reviewer already works."
+
+> "We also have the artifact's bill of materials. This is the exact image we built: its digest,
+> its components, and its supply-chain risk summary—not a scan detached from the release."
 
 The dependency fix does not necessarily eliminate unrelated SAST findings. A WARN verdict is not a claim of zero vulnerabilities. If the remaining findings are a distraction, show the dependency evidence and say that the analyst is assessing the separate SAST results.
 

@@ -49,6 +49,37 @@ pipeline:
                           domain: scdemo.harness.io
 
     - stage:
+        name: Supply Chain
+        identifier: supply_chain
+        description: Generate and publish the image SBOM so the execution's Supply Chain tab has dependency evidence
+        type: CI
+        spec:
+          cloneCodebase: false
+          platform:
+            os: Linux
+            arch: Arm64
+          runtime:
+            type: Cloud
+            spec: {}
+          execution:
+            steps:
+              - step:
+                  type: SscaOrchestration
+                  name: Generate SBOM
+                  identifier: sbom
+                  spec:
+                    mode: generation
+                    tool:
+                      type: Syft
+                      spec:
+                        format: spdx-json
+                    source:
+                      type: har
+                      spec:
+                        registry: docker
+                        image: harness-java-demo:build-<+pipeline.sequenceId>
+                  timeout: 10m
+    - stage:
         name: Security Scan
         identifier: security_scan
         description: Semgrep SAST scan; exports FINDINGS_SUMMARY and FINDINGS_COUNT for the AI Security Analyst
