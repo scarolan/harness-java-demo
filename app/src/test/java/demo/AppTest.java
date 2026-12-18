@@ -1,5 +1,7 @@
 package demo;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import io.javalin.Javalin;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -11,6 +13,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class AppTest {
@@ -50,6 +53,7 @@ class AppTest {
         assertTrue(response.headers().firstValue("Content-Type").orElse("").contains("text/html"));
         assertTrue(response.body().contains("Java Demo"));
         assertTrue(response.body().contains("Deployed by Harness"));
+        assertTrue(response.body().contains("href=\"/workbench\""));
     }
 
     @Test
@@ -93,5 +97,74 @@ class AppTest {
         assertTrue(response.headers().firstValue("Content-Type").orElse("").contains("application/json"));
         assertTrue(response.body().contains("java_version"));
         assertTrue(response.body().contains("heap_max_mb"));
+    }
+
+    private HttpResponse<String> get(String path) throws Exception {
+        HttpRequest request = HttpRequest.newBuilder()
+            .uri(URI.create("http://localhost:" + port + path))
+            .GET()
+            .build();
+        return client.send(request, HttpResponse.BodyHandlers.ofString());
+    }
+
+    @Test
+    void testWorkbenchPageAndAssets() throws Exception {
+        HttpResponse<String> page = get("/workbench");
+        assertEquals(200, page.statusCode());
+        assertTrue(page.headers().firstValue("Content-Type").orElse("").contains("text/html"));
+        assertTrue(page.body().contains("Vertical Demo Workbench"));
+        assertTrue(page.body().contains("<select id=\"skin-select\""));
+
+        HttpResponse<String> css = get("/static/workbench.css");
+        assertEquals(200, css.statusCode());
+        assertTrue(css.body().contains("prefers-reduced-motion"));
+
+        HttpResponse<String> js = get("/static/workbench.js");
+        assertEquals(200, js.statusCode());
+        assertTrue(js.body().contains("/api/release-passport"));
+        assertTrue(js.body().contains("/api/canary"));
+    }
+
+    @Test
+    void testVerticalsEndpoint() throws Exception {
+        HttpResponse<String> response = get("/api/verticals");
+        assertEquals(200, response.statusCode());
+        assertTrue(response.headers().firstValue("Content-Type").orElse("").contains("application/json"));
+        JsonNode body = new ObjectMapper().readTree(response.body());
+        assertEquals(3, body.size());
+        assertEquals("financial", body.get(0).get("id").asText());
+        assertTrue(body.get(0).has("release_checks"));
+    }
+
+    @Test
+    void testReleasePassportEndpoint() throws Exception {
+        HttpResponse<String> response = get("/api/release-passport");
+        assertEquals(200, response.statusCode());
+        assertTrue(response.headers().firstValue("Content-Type").orElse("").contains("application/json"));
+        JsonNode passport = new ObjectMapper().readTree(response.body());
+        assertEquals("unsigned", passport.get("signature").get("status").asText());
+        assertFalse(passport.get("signature").get("verified").asBoolean());
+        assertTrue(passport.has("environment"));
+        assertTrue(passport.has("image"));
+        assertTrue(passport.has("digest"));
+        assertTrue(passport.has("commit"));
+        assertTrue(passport.has("built_by"));
+        assertTrue(passport.has("hostname"));
+        assertTrue(passport.has("sbom"));
+        assertEquals("not_recorded", passport.get("approved_by").get("status").asText());
+        assertEquals("not_available", passport.get("ai_verdict").get("status").asText());
+    }
+
+    @Test
+    void testCanaryEndpoint() throws Exception {
+        HttpResponse<String> first = get("/api/canary");
+        HttpResponse<String> second = get("/api/canary");
+        assertEquals(200, first.statusCode());
+        assertTrue(first.headers().firstValue("Content-Type").orElse("").contains("application/json"));
+        JsonNode body = new ObjectMapper().readTree(first.body());
+        assertEquals("stable", body.get("state").asText());
+        assertFalse(body.get("canary_active").asBoolean());
+        assertTrue(body.get("canary_version").isNull());
+        assertEquals(first.body(), second.body());
     }
 }

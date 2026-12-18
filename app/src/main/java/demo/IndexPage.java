@@ -201,6 +201,18 @@ public class IndexPage {
         <a href="/runtime">/runtime</a>
         <span class="desc">JVM runtime info</span>
       </li>
+      <li>
+        <a href="/workbench">/workbench</a>
+        <span class="desc">Vertical demo workbench</span>
+      </li>
+      <li>
+        <a href="/api/release-passport">/api/release-passport</a>
+        <span class="desc">Release signature &amp; provenance status</span>
+      </li>
+      <li>
+        <a href="/api/canary">/api/canary</a>
+        <span class="desc">Canary rollout status</span>
+      </li>
     </ul>
   </div>
 
