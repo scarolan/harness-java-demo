@@ -29,6 +29,8 @@ pipeline:
                       spec:
                         connectorRef: org.dockerhub_public
                         image: maven:3.9-eclipse-temurin-25
+                        envVariables:
+                          TI_COVERAGE_OUTPUT_PATH: /tmp/disabled-ti-coverage
                         command: hcli htx -- mvn -B -f app/pom.xml package
                   - step:
                       identifier: build_push
