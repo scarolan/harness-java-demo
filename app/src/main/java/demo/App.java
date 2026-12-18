@@ -39,7 +39,10 @@ public class App {
     }
 
     public static int getPort() {
-        String portEnv = System.getenv("PORT");
+        return parsePort(System.getenv("PORT"));
+    }
+
+    static int parsePort(String portEnv) {
         if (portEnv != null && !portEnv.isBlank()) {
             try {
                 return Integer.parseInt(portEnv);

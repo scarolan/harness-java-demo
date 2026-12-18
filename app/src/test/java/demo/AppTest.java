@@ -33,6 +33,22 @@ class AppTest {
     }
 
     @Test
+    void parsesConfiguredPort() {
+        assertEquals(9090, App.parsePort("9090"));
+    }
+
+    @Test
+    void rejectsInvalidPort() {
+        assertEquals(8080, App.parsePort("not-a-number"));
+    }
+
+    @Test
+    void defaultsMissingOrBlankPort() {
+        assertEquals(8080, App.parsePort(null));
+        assertEquals(8080, App.parsePort("  "));
+    }
+
+    @Test
     void testIndexEndpoint() throws Exception {
         HttpRequest request = HttpRequest.newBuilder()
             .uri(URI.create("http://localhost:" + port + "/"))
