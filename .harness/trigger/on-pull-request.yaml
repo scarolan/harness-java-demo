@@ -10,6 +10,7 @@ trigger:
   stagesToExecute:
     - build_and_test
     - supply_chain
+    - policy_evaluations
     - security_scan
     - ai_security_analyst
   source:

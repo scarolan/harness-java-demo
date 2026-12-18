@@ -54,7 +54,7 @@ pipeline:
         description: Generate and publish the image SBOM so the execution's Supply Chain tab has dependency evidence
         type: CI
         spec:
-          cloneCodebase: false
+          cloneCodebase: true
           platform:
             os: Linux
             arch: Arm64
@@ -63,6 +63,21 @@ pipeline:
             spec: {}
           execution:
             steps:
+              - step:
+                  name: Generate Coverage
+                  identifier: generate_coverage
+                  type: Run
+                  spec:
+                    connectorRef: org.dockerhub_public
+                    image: maven:3.9-eclipse-temurin-25
+                    shell: Sh
+                    command: |-
+                      # Build Intelligence can restore Build and Test without producing JaCoCo output.
+                      # Run the small suite here too so the execution always has a coverage report.
+                      mvn -B -f app/pom.xml -Dmaven.build.cache.enabled=false test jacoco:report
+                      test -f app/target/site/jacoco/jacoco.xml
+                      hcli cov upload --file=app/target/site/jacoco/jacoco.xml
+                  timeout: 10m
               - step:
                   type: SscaOrchestration
                   name: Generate SBOM
@@ -84,7 +99,7 @@ pipeline:
                   identifier: publish_build_annotation
                   type: Run
                   spec:
-                    shell: Sh
+                    shell: Bash
                     command: |-
                       COMMIT_SHA="<+codebase.commitSha>"
                       BRANCH="<+codebase.branch>"
@@ -102,7 +117,7 @@ pipeline:
                           *) echo "- **Commit:** [\`${COMMIT_SHA:0:12}\`](https://github.com/scarolan/harness-java-demo/commit/$COMMIT_SHA)" ;;
                         esac
                         case "$PR_NUMBER" in
-                          ""|"<"*) ;;
+                          ""|"<"*|null) ;;
                           *) echo "- **Pull request:** [#$PR_NUMBER](https://github.com/scarolan/harness-java-demo/pull/$PR_NUMBER)" ;;
                         esac
                         echo "- **Image:** \`scdemo.harness.io/oci/docker/harness-java-demo:build-<+pipeline.sequenceId>\`"
@@ -113,6 +128,38 @@ pipeline:
                       cat /tmp/java-demo-annotation.md
                       hcli annotate --context "java-build-and-supply-chain"                         --summary-file /tmp/java-demo-annotation.md --style SUCCESS --priority 1
                   timeout: 2m
+    - stage:
+        name: Policy Evaluations
+        identifier: policy_evaluations
+        description: Explicit OPA evidence check, so the execution records a policy evaluation for the image and SBOM
+        type: Custom
+        spec:
+          execution:
+            steps:
+              - step:
+                  name: Supply Chain Evidence
+                  identifier: supply_chain_policy
+                  type: Policy
+                  spec:
+                    policySets:
+                      - java_demo_supply_chain
+                    type: Custom
+                    policySpec:
+                      payload: |-
+                        {
+                          "artifact": {
+                            "tag": "build-<+pipeline.sequenceId>",
+                            "digest": "<+pipeline.stages.build_and_test.spec.execution.steps.build_push.artifact_build_push.stepArtifacts.publishedImageArtifacts[0].digest>"
+                          },
+                          "sbom": {
+                            "name": "<+pipeline.stages.supply_chain.spec.execution.steps.sbom.artifact_sbom.stepArtifacts.publishedSbomArtifacts[0].sbomName>"
+                          },
+                          "source": {
+                            "repo": "scarolan/harness-java-demo",
+                            "commit": "<+codebase.commitSha>"
+                          }
+                        }
+                  timeout: 5m
     - stage:
         name: Security Scan
         identifier: security_scan
