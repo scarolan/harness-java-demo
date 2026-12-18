@@ -33,6 +33,12 @@ class AppTest {
     }
 
     @Test
+    void usesDefaultPortWhenPortIsNotSet() {
+        org.junit.jupiter.api.Assumptions.assumeTrue(System.getenv("PORT") == null);
+        assertEquals(8080, App.getPort());
+    }
+
+    @Test
     void testIndexEndpoint() throws Exception {
         HttpRequest request = HttpRequest.newBuilder()
             .uri(URI.create("http://localhost:" + port + "/"))
