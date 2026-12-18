@@ -146,9 +146,9 @@ Both are in `.harness/trigger/` and point at GitHub:
 - `on_push_main`: a merge to `main` runs the whole pipeline. It deploys to dev, then waits at the
   production approval, which times out if nobody approves.
 
-The AI Security Analyst uses `org.agent_llm_gateway_token` as `HARNESS_API_KEY` when the run
-has no Harness user, as in a webhook run. Without it the Agent step fails with "USE_LLM_GATEWAY
-is set but no gateway credential was resolved" (se-account-setup `agent_llm.tf`).
+The AI Security Analyst needs the PR trigger to run as `agent_llm_gateway`: without a named
+executor, a webhook run gets no Harness LLM credential and its Agent step fails. The trigger's
+`executor` field is supported on prod-4 since 2026-12-18 (se-account-setup `agent_llm.tf`).
 
 ## How to make pipeline changes
 
