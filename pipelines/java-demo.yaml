@@ -37,6 +37,32 @@ pipeline:
                         connectorRef: org.harness_artifact_registry
                         repo: scdemo.harness.io/oci/docker/harness-java-demo
                   - step:
+                      name: Grype Scan
+                      identifier: grype_scan
+                      type: Grype
+                      spec:
+                        mode: orchestration
+                        config: default
+                        target:
+                          type: container
+                          detection: manual
+                          name: java_demo
+                          variant: <+pipeline.sequenceId>
+                        advanced:
+                          log:
+                            level: info
+                          # Grype supplies overlapping evidence; Trivy remains the critical gate.
+                          fail_on_severity: none
+                        privileged: true
+                        image:
+                          type: docker_v2
+                          name: oci/docker/harness-java-demo
+                          domain: scdemo.harness.io
+                          tag: build-<+pipeline.sequenceId>
+                          access_id: harness
+                          access_token: <+secrets.getValue("org.harness_pat")>
+                      timeout: 10m
+                  - step:
                       identifier: aqua_trivy_scan
                       type: AquaTrivy
                       spec:
@@ -250,6 +276,24 @@ pipeline:
                               done
                               echo "FAIL: service not healthy after 30s"
                               exit 1
+    - stage:
+        name: Resilience
+        identifier: resilience
+        description: Dev-only HTTP health probe through Harness Resilience Testing; never targets production
+        type: Custom
+        spec:
+          execution:
+            steps:
+              - step:
+                  name: Dev Health Probe
+                  identifier: dev_health_probe
+                  type: ChaosProbe
+                  spec:
+                    identity: java-demo-dev-health
+                    kind: httpProbe
+                    duration: 30s
+                    infraReference: dev/chaos_scratch_rt
+                  timeout: 2m
     - stage:
         name: Approve for Production
         identifier: approve_prod
