@@ -114,6 +114,7 @@ class AppTest {
         assertTrue(page.headers().firstValue("Content-Type").orElse("").contains("text/html"));
         assertTrue(page.body().contains("Vertical Demo Workbench"));
         assertTrue(page.body().contains("<select id=\"skin-select\""));
+        assertTrue(page.body().contains("id=\"demo-hero-emoji\" class=\"demo-hero-emoji\">🚀</span>"));
 
         HttpResponse<String> css = get("/static/workbench.css");
         assertEquals(200, css.statusCode());

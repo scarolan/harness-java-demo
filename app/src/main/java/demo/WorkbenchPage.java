@@ -9,8 +9,13 @@ public class WorkbenchPage {
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
     public static String render() {
+        return render(DemoConfig.heroEmoji());
+    }
+
+    static String render(String heroEmoji) {
         Verticals.Vertical initial = Verticals.find(Verticals.DEFAULT_ID).orElseThrow();
         return WORKBENCH_HTML
+            .replace("{{DEMO_HERO_EMOJI}}", escape(heroEmoji))
             .replace("{{SKIN_CSS}}", skinCss())
             .replace("{{SKIN_OPTIONS}}", skinOptions())
             .replace("{{DEFAULT_SKIN}}", initial.id())
@@ -97,6 +102,7 @@ public class WorkbenchPage {
 <main id="main" tabindex="-1">
   <section class="hero" aria-labelledby="v-headline">
     <div class="hero-art" aria-hidden="true">
+      <span id="demo-hero-emoji" class="demo-hero-emoji">{{DEMO_HERO_EMOJI}}</span>
       <span id="v-emoji" class="hero-emoji">{{EMOJI}}</span>
       <svg class="hero-mark" viewBox="0 0 40 44" fill="none" focusable="false">
         <path id="v-art" d="{{ART}}" stroke="currentColor" stroke-width="1.75"
