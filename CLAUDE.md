@@ -29,6 +29,9 @@ Pipeline Studio and pre-baked execution results — they never execute pipelines
 | 8 | Approve for Production | Approval | `org.demo_approval` v1 | Manual approval gate (OPA-enforced — can't be removed); the message shows the AI verdict and summary |
 | 9 | Deploy to Prod | Deployment | `org.demo_deploy_k8s` v1 | Rolling deploy to `java-demo-prod` namespace + smoke test |
 
+Annotations require the account feature flag `PIPE_HARNESS_ANNOTATIONS`. The pipeline stores the
+card with `hcli annotate`, but the execution API returns no annotations until that flag is on.
+
 The execution's Inputs, Artifacts, Commits and Policy Evaluations tabs are populated by the
 normal pipeline. The Policy Evaluations API is `pm/api/v1/evaluations`; the older
 execution-scoped `policy-evaluation` endpoint returns an empty list for these same runs.

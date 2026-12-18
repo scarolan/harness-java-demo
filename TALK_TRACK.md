@@ -62,6 +62,7 @@ The expert is intentionally limited to dependency remediation in this repository
 
 ### Harness
 
+- `PIPE_HARNESS_ANNOTATIONS` must be enabled for this account before the Annotations tab will show cards; `hcli annotate` stores them locally either way
 - The GitHub PR and push triggers are enabled on `java_demo`
 - The local delegate is healthy for Semgrep and deployment stages
 - The latest successful PR and full-pipeline runs are available as fallbacks; see `CLAUDE.md` for the current pre-baked runs
