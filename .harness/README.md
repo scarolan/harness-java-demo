@@ -25,8 +25,12 @@ envsubst < .harness/infrastructure/k8s-prod.yaml | harness create infrastructure
 # Pipeline
 ./scripts/apply-pipeline.sh
 
-# Trigger (has trigger: wrapper)
-envsubst < .harness/trigger/on-push-main.yaml | harness create trigger --org $ORG_ID --project $PROJECT_ID -f -
+# Triggers (executorInfo is V2 API metadata, not trigger YAML)
+for trigger in on-push-main on-pull-request; do
+  envsubst '${ORG_ID} ${PROJECT_ID} ${REPO_NAME}' < .harness/trigger/$trigger.yaml > /tmp/$trigger.yaml
+  ~/git_repos/se-account-setup-scdemo/scripts/trigger-executor.sh scdemo "$ORG_ID" "$PROJECT_ID" \
+    java_demo "$(echo "$trigger" | tr - _)" agent_llm_gateway /tmp/$trigger.yaml
+done
 ```
 
 ## Contents
@@ -38,5 +42,6 @@ envsubst < .harness/trigger/on-push-main.yaml | harness create trigger --org $OR
 - `environment/prod.yaml` — Production environment definition
 - `infrastructure/k8s-demo.yaml` — k8s infra def for dev (demo namespace)
 - `infrastructure/k8s-prod.yaml` — k8s infra def for prod (`PROD_NAMESPACE`)
-- `trigger/on-push-main.yaml` — Webhook trigger for push to main branch
+- `trigger/on-push-main.yaml` — GitHub push-to-main trigger
+- `trigger/on-pull-request.yaml` — GitHub PR trigger for the CI stages
 - `teardown-manifest.yaml` — tracks entities for cleanup (maintained during setup)

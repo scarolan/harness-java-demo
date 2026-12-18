@@ -5,6 +5,7 @@ trigger:
   orgIdentifier: ${ORG_ID}
   projectIdentifier: ${PROJECT_ID}
   pipelineIdentifier: java_demo
+  pipelineBranchName: main
   enabled: true
   stagesToExecute:
     - build_and_test
@@ -25,6 +26,8 @@ trigger:
               operator: Equals
               value: main
           headerConditions: []
+          # Public repo: only PRs from branches in this repo, never from forks, so outside code never runs with the pipeline's credentials
+          jexlCondition: <+trigger.payload.pull_request.head.repo.full_name> == "scarolan/harness-java-demo"
           actions:
             - Open
             - Reopen

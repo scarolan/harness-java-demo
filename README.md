@@ -33,7 +33,6 @@ smoke testing, and human-in-the-loop approvals.
    ```bash
    set -a; source .env; set +a
    
-   envsubst < .harness/connectors/harness-code.yaml | harness create connector --org $ORG_ID --project $PROJECT_ID -f -
    envsubst < .harness/connectors/docker-hub-public.yaml | harness create connector --org $ORG_ID --project $PROJECT_ID -f -
    
    envsubst < .harness/service/k8s-helm.yaml | harness create service --org $ORG_ID --project $PROJECT_ID -f -
@@ -46,11 +45,17 @@ smoke testing, and human-in-the-loop approvals.
    
    ./scripts/apply-pipeline.sh pipelines/deploy-templated.yaml
    
-   envsubst < .harness/trigger/on-push-main.yaml | harness create trigger demo_deploy --org $ORG_ID --project $PROJECT_ID -f -
+   # web_apps requires a trigger executor. Create each trigger through the V2 API with
+   # agent_llm_gateway as executor; trigger YAML alone cannot carry that identity.
+   for trigger in on-push-main on-pull-request; do
+     envsubst '${ORG_ID} ${PROJECT_ID} ${REPO_NAME}' < .harness/trigger/$trigger.yaml > /tmp/$trigger.yaml
+     ~/git_repos/se-account-setup-scdemo/scripts/trigger-executor.sh scdemo "$ORG_ID" "$PROJECT_ID" \
+       java_demo "$(echo "$trigger" | tr - _)" agent_llm_gateway /tmp/$trigger.yaml
+   done
    ```
 4. **Execute**:
    ```bash
-   harness execute pipeline demo_deploy --org acme_corp --project <your-project>
+   harness execute pipeline java_demo --org acme_corp --project <your-project>
    ```
 
 ### Available starters

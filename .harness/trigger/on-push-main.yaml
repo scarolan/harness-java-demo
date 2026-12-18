@@ -5,6 +5,7 @@ trigger:
   orgIdentifier: ${ORG_ID}
   projectIdentifier: ${PROJECT_ID}
   pipelineIdentifier: java_demo
+  pipelineBranchName: main
   enabled: true
   source:
     type: Webhook
