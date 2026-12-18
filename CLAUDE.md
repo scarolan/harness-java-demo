@@ -15,20 +15,26 @@ Pipeline Studio and pre-baked execution results — they never execute pipelines
 
 ## The pipeline
 
-**7 stages**, most backed by org-level stage templates:
+**9 stages**, most backed by org-level stage templates:
 
 | # | Stage | Type | Template | What it does |
 |---|-------|------|----------|-------------|
-| 1 | Build and Test | CI | `org.demo_build_and_test` v3 (Harness Cloud Arm64) | Maven build with Test, Build and Cache Intelligence, JaCoCo coverage upload, Docker push to Harness Artifact Registry, Aqua Trivy scan of the image |
-| 2 | Supply Chain | CI | None (Harness Cloud Arm64) | `SscaOrchestration` with Syft generates an SPDX SBOM for the HAR image, populating the execution's Supply Chain tab with the SBOM, digest, score and dependency risk summary |
-| 3 | Security Scan | SecurityTests | `org.demo_security_scan` v1 | Semgrep SAST scan with `.semgrep.yml`, exports findings as output variables |
-| 4 | AI Security Analyst | CI | `org.demo_ai_security_analyst` v1 (Harness Cloud) | Worker Agent `ca_security_analyst` reads the Security Scan findings and the flagged code, returns a risk assessment and verdict |
-| 5 | Deploy to Dev | Deployment | `org.demo_deploy_k8s` v1 | Rolling deploy to `java-demo-dev` namespace + smoke test |
-| 6 | Approve for Production | Approval | `org.demo_approval` v1 | Manual approval gate (OPA-enforced — can't be removed); the message shows the AI verdict and summary |
-| 7 | Deploy to Prod | Deployment | `org.demo_deploy_k8s` v1 | Rolling deploy to `java-demo-prod` namespace + smoke test |
+| 1 | Build and Test | CI | `org.demo_build_and_test` v3 (Harness Cloud Arm64) | Maven build with Test, Build and Cache Intelligence, Docker push to HAR, Aqua Trivy critical-severity gate |
+| 2 | Grype Scan | SecurityTests | None | Grype scans the same image without failing the build, giving STO overlapping evidence for grouping and de-duplication |
+| 3 | Supply Chain | CI | None (Harness Cloud Arm64) | Generates and uploads JaCoCo coverage even on Build Intelligence cache hits, generates an SPDX SBOM with Syft, and publishes a Markdown execution annotation |
+| 4 | Security Scan | SecurityTests | `org.demo_security_scan` v1 | Semgrep SAST scan with `.semgrep.yml`, exports findings as output variables |
+| 5 | AI Security Analyst | CI | `org.demo_ai_security_analyst` v1 (Harness Cloud) | Worker Agent `ca_security_analyst` reads the Security Scan findings and returns a risk assessment and verdict |
+| 6 | Deploy to Dev | Deployment | `org.demo_deploy_k8s` v1 | Rolling deploy to `java-demo-dev` namespace + smoke test |
+| 7 | Resilience | Custom | None | Dev-only `ChaosProbe` checks HTTP 200 from `demo-app.java-demo-dev.svc.cluster.local/health`; never targets production | The working setup is in `infra/chaos/`: dedicated `java_demo_chaos_v2` CD and Chaos registrations, namespace-scoped `chaos-runner` RBAC, and an HTTP probe with an explicit `probeId` |
+| 8 | Approve for Production | Approval | `org.demo_approval` v1 | Manual approval gate (OPA-enforced — can't be removed); the message shows the AI verdict and summary |
+| 9 | Deploy to Prod | Deployment | `org.demo_deploy_k8s` v1 | Rolling deploy to `java-demo-prod` namespace + smoke test |
 
-Run #107 verified the Supply Chain stage: `sbom_I13a3RUURm6Kq08AWrrtrA.json`, image digest,
-SBOM score 8.01/10 and dependency risk summaries are present in the execution metadata.
+Annotations require the account feature flag `PIPE_HARNESS_ANNOTATIONS`. The pipeline stores the
+card with `hcli annotate`, but the execution API returns no annotations until that flag is on.
+
+The execution's Inputs, Artifacts, Commits and Policy Evaluations tabs are populated by the
+normal pipeline. The Policy Evaluations API is `pm/api/v1/evaluations`; the older
+execution-scoped `policy-evaluation` endpoint returns an empty list for these same runs.
 
 **Pipeline files:**
 - `pipelines/java-demo.yaml` — resolved YAML (hardcoded identifiers), what Harness runs

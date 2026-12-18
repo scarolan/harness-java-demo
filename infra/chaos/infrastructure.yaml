@@ -1,0 +1,13 @@
+infrastructureDefinition:
+  name: Java Demo Chaos
+  identifier: java_demo_chaos_v2
+  description: Dev-only ChaosProbe infrastructure for the Java demo
+  orgIdentifier: acme_corp
+  projectIdentifier: web_apps
+  environmentRef: dev
+  deploymentType: Kubernetes
+  type: KubernetesDirect
+  spec:
+    connectorRef: org.k8s_local
+    namespace: java-demo-dev
+    releaseName: demo-app
