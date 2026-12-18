@@ -8,6 +8,7 @@ A minimal Javalin HTTP service with health and version endpoints. Designed to be
 - `src/main/java/demo/IndexPage.java`, `HostInfo.java`, `RuntimeInfo.java`, `Uptime.java` — what the routes return, one class each
 - `src/main/java/demo/WorkbenchPage.java`, `Verticals.java`, `ReleasePassport.java`, `Canary.java` and `src/main/resources/static/workbench.{css,js}` — the vertical demo workbench
 - `src/test/java/demo/` — a test class per source class, so Test Intelligence can map each test to the code it covers. `AppTest` calls the endpoints over HTTP
+- `scripts/check-responsive.mjs` — headless-Chromium check that the workbench has no horizontal overflow at 320/390/768/1280px (run against a started app: `node scripts/check-responsive.mjs http://localhost:8080`; needs `playwright-core` and a Chromium install, not part of `mvn verify`)
 - `pom.xml` — JaCoCo writes the coverage report to `target/site/jacoco/jacoco.xml`
 - `Dockerfile` — multi-stage build using `eclipse-temurin:21-jdk` and `eclipse-temurin:21-jre-alpine`
 - `helm/demo-app/` — Helm chart for k8s deployment

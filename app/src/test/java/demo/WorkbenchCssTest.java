@@ -1,0 +1,61 @@
+package demo;
+
+import org.junit.jupiter.api.Test;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * Guards the CSS rules that keep narrow viewports (e.g. 390px) free of horizontal
+ * overflow. The real measured check is scripts/check-responsive.mjs (headless Chromium);
+ * these assertions stop a refactor from silently dropping the rules it relies on.
+ */
+class WorkbenchCssTest {
+    private static String css() {
+        try (InputStream in = WorkbenchCssTest.class.getResourceAsStream("/static/workbench.css")) {
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        } catch (IOException | NullPointerException e) {
+            throw new IllegalStateException("workbench.css not readable", e);
+        }
+    }
+
+    @Test
+    void longValuesWrapAnywhere() {
+        String css = css();
+        assertTrue(css.contains(".facts dd { font-weight: 600; overflow-wrap: anywhere; }"));
+        assertTrue(css.contains(".panel-body, .list li { min-width: 0; overflow-wrap: anywhere; }"));
+        assertTrue(css.contains(".eyebrow, .hero h1, .summary, .note { overflow-wrap: anywhere; }"));
+        assertTrue(css.contains("overflow-x: hidden"));
+    }
+
+    @Test
+    void flexAndGridChildrenCanShrink() {
+        String css = css();
+        assertTrue(css.contains(".grid > * { min-width: 0; }"), "grid items must be allowed to shrink");
+        assertTrue(css.contains(".hero-copy { min-width: 0; flex: 1 1 240px; }"));
+        assertTrue(css.contains(".canary-layout > * { min-width: 0; max-width: 100%; }"));
+        assertTrue(css.contains("grid-template-columns: minmax(0, max-content) minmax(0, 1fr)"),
+            "fact rows must not size to their longest value");
+    }
+
+    @Test
+    void chipsWrapInsteadOfRunningOffScreen() {
+        String css = css();
+        assertTrue(css.contains(".chips { list-style: none; display: flex; flex-wrap: wrap;"));
+        assertTrue(css.contains("max-width: 100%; min-width: 0; overflow-wrap: anywhere; white-space: normal;"));
+    }
+
+    @Test
+    void narrowViewportRulesArePresent() {
+        String css = css();
+        assertTrue(css.contains("@media (max-width: 600px)"));
+        assertTrue(css.contains("#skin-select { width: 100%; }"));
+        assertTrue(css.contains(".hero-copy { flex: 1 1 auto; width: 100%; }"));
+        assertTrue(css.contains(".hero { flex-direction: column; align-items: stretch;"));
+        assertTrue(css.contains(".canary-copy { flex-basis: 100%; }"));
+        assertTrue(css.contains("@media (prefers-reduced-motion: reduce)"));
+    }
+}
