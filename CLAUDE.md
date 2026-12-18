@@ -149,7 +149,8 @@ Both are in `.harness/trigger/` and point at GitHub:
 The AI Security Analyst needs a trigger executor. It is `executorInfo` metadata, not YAML:
 `PUT /pipeline/api/triggers/<id>/v2` with `{"yaml": ..., "executorInfo": {"uuid":
 "agent_llm_gateway", "type": "SERVICE_ACCOUNT", ...}}`. web_apps enforces it
-(se-account-setup `agent_llm.tf`).
+(se-account-setup `agent_llm.tf`). `scripts/trigger-executor.sh` there creates or updates a
+trigger with the right metadata; the V1 `harness create trigger` command can't.
 
 ## How to make pipeline changes
 
