@@ -146,6 +146,10 @@ Both are in `.harness/trigger/` and point at GitHub:
 - `on_push_main`: a merge to `main` runs the whole pipeline. It deploys to dev, then waits at the
   production approval, which times out if nobody approves.
 
+The AI Security Analyst uses `org.agent_llm_gateway_token` as `HARNESS_API_KEY` when the run
+has no Harness user, as in a webhook run. Without it the Agent step fails with "USE_LLM_GATEWAY
+is set but no gateway credential was resolved" (se-account-setup `agent_llm.tf`).
+
 ## How to make pipeline changes
 
 1. Edit `pipelines/java-demo.yaml` (resolved) and `pipelines/deploy-templated.yaml` (templated)
