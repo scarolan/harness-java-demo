@@ -125,6 +125,9 @@ pipeline:
                   type: Run
                   spec:
                     shell: Bash
+                    envVariables:
+                      CI_ENABLE_HARNESS_ANNOTATIONS: "true"
+                      PIPE_HARNESS_ANNOTATIONS: "true"
                     command: |-
                       COMMIT_SHA="<+codebase.commitSha>"
                       BRANCH="<+codebase.branch>"
@@ -153,38 +156,6 @@ pipeline:
                       cat /tmp/java-demo-annotation.md
                       hcli annotate --context "java-build-and-supply-chain"                         --summary-file /tmp/java-demo-annotation.md --style SUCCESS --priority 1
                   timeout: 2m
-    - stage:
-        name: Policy Evaluations
-        identifier: policy_evaluations
-        description: Explicit OPA evidence check, so the execution records a policy evaluation for the image and SBOM
-        type: Custom
-        spec:
-          execution:
-            steps:
-              - step:
-                  name: Supply Chain Evidence
-                  identifier: supply_chain_policy
-                  type: Policy
-                  spec:
-                    policySets:
-                      - java_demo_supply_chain
-                    type: Custom
-                    policySpec:
-                      payload: |-
-                        {
-                          "artifact": {
-                            "tag": "build-<+pipeline.sequenceId>",
-                            "digest": "<+pipeline.stages.build_and_test.spec.execution.steps.build_push.artifact_build_push.stepArtifacts.publishedImageArtifacts[0].digest>"
-                          },
-                          "sbom": {
-                            "name": "<+pipeline.stages.supply_chain.spec.execution.steps.sbom.artifact_sbom.stepArtifacts.publishedSbomArtifacts[0].sbomName>"
-                          },
-                          "source": {
-                            "repo": "scarolan/harness-java-demo",
-                            "commit": "<+codebase.commitSha>"
-                          }
-                        }
-                  timeout: 5m
     - stage:
         name: Security Scan
         identifier: security_scan
