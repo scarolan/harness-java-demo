@@ -96,6 +96,13 @@ pipeline:
         type: CI
         spec:
           cloneCodebase: true
+          variables:
+            - name: CI_ENABLE_HARNESS_ANNOTATIONS
+              type: String
+              value: "true"
+            - name: PIPE_HARNESS_ANNOTATIONS
+              type: String
+              value: "true"
           platform:
             os: Linux
             arch: Arm64
@@ -170,7 +177,7 @@ pipeline:
                         echo "- **Tests:** JUnit results uploaded by the Build and Test stage"
                       } > /tmp/java-demo-annotation.md
                       cat /tmp/java-demo-annotation.md
-                      harness execute local_annotation --context "java-build-and-supply-chain" --summary-file /tmp/java-demo-annotation.md --style success --priority 1
+                      hcli annotate --context "java-build-and-supply-chain" --summary-file /tmp/java-demo-annotation.md --style SUCCESS --priority 1
                   timeout: 2m
     - stage:
         name: Security Scan
