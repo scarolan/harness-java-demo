@@ -15,16 +15,20 @@ Pipeline Studio and pre-baked execution results — they never execute pipelines
 
 ## The pipeline
 
-**6 stages**, most backed by org-level stage templates:
+**7 stages**, most backed by org-level stage templates:
 
 | # | Stage | Type | Template | What it does |
 |---|-------|------|----------|-------------|
 | 1 | Build and Test | CI | `org.demo_build_and_test` v3 (Harness Cloud Arm64) | Maven build with Test, Build and Cache Intelligence, JaCoCo coverage upload, Docker push to Harness Artifact Registry, Aqua Trivy scan of the image |
-| 2 | Security Scan | SecurityTests | `org.demo_security_scan` v1 | Semgrep SAST scan with `.semgrep.yml`, exports findings as output variables |
-| 3 | AI Security Analyst | CI | `org.demo_ai_security_analyst` v1 (Harness Cloud) | Worker Agent `ca_security_analyst` reads the stage 2 findings and the flagged code, returns a risk assessment and verdict |
-| 4 | Deploy to Dev | Deployment | `org.demo_deploy_k8s` v1 | Rolling deploy to `java-demo-dev` namespace + smoke test |
-| 5 | Approve for Production | Approval | `org.demo_approval` v1 | Manual approval gate (OPA-enforced — can't be removed); the message shows the AI verdict and summary |
-| 6 | Deploy to Prod | Deployment | `org.demo_deploy_k8s` v1 | Rolling deploy to `java-demo-prod` namespace + smoke test |
+| 2 | Supply Chain | CI | None (Harness Cloud Arm64) | `SscaOrchestration` with Syft generates an SPDX SBOM for the HAR image, populating the execution's Supply Chain tab with the SBOM, digest, score and dependency risk summary |
+| 3 | Security Scan | SecurityTests | `org.demo_security_scan` v1 | Semgrep SAST scan with `.semgrep.yml`, exports findings as output variables |
+| 4 | AI Security Analyst | CI | `org.demo_ai_security_analyst` v1 (Harness Cloud) | Worker Agent `ca_security_analyst` reads the Security Scan findings and the flagged code, returns a risk assessment and verdict |
+| 5 | Deploy to Dev | Deployment | `org.demo_deploy_k8s` v1 | Rolling deploy to `java-demo-dev` namespace + smoke test |
+| 6 | Approve for Production | Approval | `org.demo_approval` v1 | Manual approval gate (OPA-enforced — can't be removed); the message shows the AI verdict and summary |
+| 7 | Deploy to Prod | Deployment | `org.demo_deploy_k8s` v1 | Rolling deploy to `java-demo-prod` namespace + smoke test |
+
+Run #107 verified the Supply Chain stage: `sbom_I13a3RUURm6Kq08AWrrtrA.json`, image digest,
+SBOM score 8.01/10 and dependency risk summaries are present in the execution metadata.
 
 **Pipeline files:**
 - `pipelines/java-demo.yaml` — resolved YAML (hardcoded identifiers), what Harness runs
