@@ -226,17 +226,36 @@ Use the current `demo/tests-and-coverage` execution listed in `CLAUDE.md`. Show 
 - Don't start a duplicate pipeline while the PR or merge trigger is already running one
 - Don't give the full-deployment mode while the delegate is unhealthy
 
-## Making the demo repeatable
+## Making the demo repeatable: weekly reset
 
-After the fixed PR to `main` merges:
+Use the reset helper. It is a state machine, so it won't create a duplicate PR or overwrite an
+in-progress remediation:
 
-1. Close any leftover Cosmos remediation drafts and delete their branches
-2. Recreate `demo/commons-text-vulnerability` from the fixed `main`, change only Commons Text
-   1.10.0 back to 1.9, and open a fresh PR to `main`. Its red Trivy result is the next demo's
-   evidence; never merge it before remediation
-3. Confirm there is no duplicate remediation PR before starting a new Cosmos session
-4. Keep `demo/no-approval`, `demo/broken-health`, and `demo/tests-and-coverage` unmerged and rebase them when their supporting pipeline or app changes
-5. Check the delegate and save links to the latest successful PR and deployment runs
+```bash
+scripts/reset-cosmos-demo.py --status
+scripts/reset-cosmos-demo.py
+```
+
+After the fixed PR to `main` merges, `main` contains Commons Text 1.10.0. The first helper run
+creates a **green cleanup PR** that removes that dependency. This is necessary: otherwise the
+next remediation would produce an empty PR to `main`.
+
+1. Merge the cleanup PR when its checks are green. Its merge starts the normal main pipeline,
+   but you don't need to approve production just for the reset
+2. Run `scripts/reset-cosmos-demo.py` again. It recreates
+   `demo/commons-text-vulnerability` from clean `main` with Commons Text 1.9 and opens a fresh
+   evidence PR to `main`
+3. Keep that red evidence PR unmerged. Start a **new Cosmos session** and repeat the
+   exact-version and publishing approvals; don't reuse the previous session
+4. If the helper finds an open remediation or fixture PR, it stops with the next action instead
+   of overwriting it
+
+The helper uses a temporary worktree. It never edits your current checkout, pushes to `main`,
+marks a PR ready, merges, starts a Harness run directly, or approves a gate. Old Harness runs
+stay available as fallbacks, and the running app needs no reset.
+
+Keep `demo/no-approval`, `demo/broken-health`, and `demo/tests-and-coverage` unmerged and rebase
+them when their supporting pipeline or app changes. Check the delegate before a live demo.
 
 The Cosmos expert's source bundle and Java environment are in `se-account-setup-scdemo` under `cosmos/`.
 

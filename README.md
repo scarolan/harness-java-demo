@@ -58,6 +58,24 @@ smoke testing, and human-in-the-loop approvals.
    harness execute pipeline java_demo --org acme_corp --project <your-project>
    ```
 
+## Cosmos vulnerability remediation demo
+
+`TALK_TRACK.md` has the **Finding to Verified Fix** demo: Cosmos remediates a confirmed
+Commons Text finding, Harness verifies the PR, and Sean controls publication, merge, and
+production approval.
+
+For the weekly reset, use the helper and follow its next-step message:
+
+```bash
+scripts/reset-cosmos-demo.py --status  # read-only: current state and what to do next
+scripts/reset-cosmos-demo.py           # create only the next required PR
+```
+
+After a completed demo, the first run creates a green cleanup PR removing Commons Text from
+`main`. Merge that PR, then run the helper again to create the fresh vulnerability branch and
+its evidence PR. It never merges, pushes to `main`, edits your current checkout, or approves a
+pipeline gate.
+
 ### Available starters
 
 | Starter | Path | Notes |

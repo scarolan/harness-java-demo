@@ -17,6 +17,8 @@ app/node_modules/
 app/obj/
 app/target/
 app/__pycache__/
+__pycache__/
+*.pyc
 
 # IDE
 .idea/

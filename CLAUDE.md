@@ -238,6 +238,16 @@ the platform rejects it.
 | `TALK_TRACK.md` | Demo narrative for SEs |
 | `starters/` | Starter app templates (inherited from demo-builder, not actively used) |
 
+## Weekly Cosmos remediation reset
+
+`scripts/reset-cosmos-demo.py` prepares the next Commons Text remediation demo without merging
+or deploying. After a completed demo it first creates a green cleanup PR removing Commons Text
+from `main`; after Sean merges that, the next invocation recreates the vulnerability branch and
+its red evidence PR. `--status` is read-only. The helper uses a temporary worktree and refuses
+to overwrite an open fixture or remediation PR.
+
+Run its tests with `python3 -m unittest discover -s scripts -p 'test_*.py'`.
+
 ## Conventions
 
 - **Git provider is GitHub** (`scarolan/harness-java-demo`, since 2026-12-17). Pipeline YAML, codebase, the service's Helm chart and the triggers all read it through `org.github`. Don't push to the archived Harness Code repo.
@@ -247,7 +257,7 @@ the platform rejects it.
 
 ## DO
 
-- Edit pipeline YAML locally and push via git (workaround for 80scm bug)
+- Edit pipeline YAML locally and open a PR; keep the resolved and templated files in sync
 - Keep both pipeline files in sync when making changes
 - Test pipeline changes by running an execution and verifying all 6 stages
 - Preserve the AE demo moments (step catalog, governance, AI analysis, failed build explained)
@@ -255,7 +265,7 @@ the platform rejects it.
 
 ## DON'T
 
-- Don't save pipeline changes through the Harness UI (80scm bug)
+- Don't push pipeline changes directly to `main`; use a PR
 - Don't create or modify org-level resources from this repo — that's `se-account-setup`
 - Don't remove the Approval stage from the committed pipeline (OPA enforces it)
 - Don't change org-level template identifiers or version labels without checking `se-account-setup`
