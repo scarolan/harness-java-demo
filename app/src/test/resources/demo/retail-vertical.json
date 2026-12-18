@@ -1,0 +1,40 @@
+{
+  "id": "retail",
+  "label": "Acme Retail",
+  "company": "Northstar Retail Group",
+  "tagline": "Fictional omnichannel retailer",
+  "headline": "Launch retail experiences without losing sight of the store floor",
+  "summary": "Northstar coordinates storefront, inventory, and fulfillment releases so every promotion reaches customers with accurate prices and stock.",
+  "release_checks": [
+    "Promotion start and end times verified across channels",
+    "Pricing and tax calculations checked against signed-off fixtures",
+    "Inventory sync and oversell safeguards tested",
+    "Customer-data retention and consent handling reviewed"
+  ],
+  "focus_areas": [
+    "Online storefront",
+    "Store associate app",
+    "Fulfillment console"
+  ],
+  "palette": {
+    "background": "#211332",
+    "surface": "#322047",
+    "text": "#fff7fb",
+    "muted": "#d8c8e2",
+    "accent": "#ff9b8f",
+    "on_accent": "#211332"
+  },
+  "emoji": "🛍️",
+  "art": "M3 18h25v20H3zM2 18l4-12h20l4 12M3 18c0 3 5 3 5 0 0 3 5 3 5 0 0 3 5 3 5 0 0 3 5 3 5 0 0 3 5 3 5 0M8 38V27h7v11M25 25h4l2 9h7l-2-6h-6M32 40a1 1 0 1 0 .01 0M37 40a1 1 0 1 0 .01 0",
+  "stats": [
+    "Same-day fulfillment: 96%",
+    "Inventory accuracy: 99.4%",
+    "Returns: 4.2%"
+  ],
+  "operational_feed": [
+    "09:42 - Spring promotion published to web and mobile",
+    "09:35 - Inventory sync completed across 128 stores",
+    "09:18 - Midwest same-day order wave released to fulfillment"
+  ],
+  "gradient": "#563064"
+}
