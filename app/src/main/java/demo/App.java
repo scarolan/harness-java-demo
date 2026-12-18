@@ -29,7 +29,14 @@ public class App {
                     "version", HostInfo.getVersion(),
                     "hostname", HostInfo.getHostname()
                 )))
-                .get("/runtime", ctx -> ctx.json(RuntimeInfo.snapshot()));
+                .get("/runtime", ctx -> ctx.json(RuntimeInfo.snapshot()))
+                .get("/workbench", ctx -> {
+                    ctx.contentType("text/html");
+                    ctx.result(WorkbenchPage.render());
+                })
+                .get("/api/verticals", ctx -> ctx.json(Verticals.all()))
+                .get("/api/release-passport", ctx -> ctx.json(ReleasePassport.snapshot()))
+                .get("/api/canary", ctx -> ctx.json(Canary.status()));
         });
     }
 

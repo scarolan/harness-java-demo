@@ -1,0 +1,89 @@
+package demo;
+
+import com.fasterxml.jackson.databind.PropertyNamingStrategies;
+import com.fasterxml.jackson.databind.annotation.JsonNaming;
+
+import java.util.List;
+import java.util.Optional;
+
+/** Fictional industry skins for the demo workbench. Every company here is invented. */
+public class Verticals {
+    @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
+    public record Palette(String background, String surface, String text, String muted,
+                          String accent, String onAccent) {
+    }
+
+    @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
+    public record Vertical(String id, String label, String company, String tagline,
+                           String headline, String summary, List<String> releaseChecks,
+                           List<String> focusAreas, Palette palette,
+                           String emoji, String art, List<String> stats, String gradient) {
+    }
+
+    public static final String DEFAULT_ID = "financial";
+
+    private static final List<Vertical> ALL = List.of(
+        new Vertical(
+            "financial",
+            "Financial",
+            "Granite Harbor Bank",
+            "Fictional retail bank",
+            "Ship payment features without losing the audit trail",
+            "Every release to the payments portal carries change evidence an auditor can follow.",
+            List.of(
+                "Change ticket linked to the release",
+                "Segregation of duties on the production approval",
+                "Cardholder-data scope reviewed",
+                "Rollback plan recorded before deploy"),
+            List.of("Payments portal", "Fraud alerts", "Statement downloads"),
+            new Palette("#0b1d33", "#12294a", "#f2f5fa", "#b8c4d6", "#e8b84a", "#0b1d33"),
+            "\uD83C\uDFE6",
+            "M4 26 20 12l16 14M8 24v14M20 24v14M32 24v14M4 40h32M2 24h36",
+            List.of("Change evidence", "Approval trail", "Fast rollback"),
+            "#1b3a6b"),
+        new Vertical(
+            "health",
+            "Health",
+            "Bluefern Health Network",
+            "Fictional regional care provider",
+            "Update the patient portal while protecting patient data",
+            "Releases to the scheduling and records apps are reviewed for privacy impact first.",
+            List.of(
+                "Privacy impact review completed",
+                "No patient data in logs or test fixtures",
+                "Accessibility check on patient-facing screens",
+                "Clinical stakeholder sign-off"),
+            List.of("Appointment scheduling", "Lab results", "Care team messaging"),
+            new Palette("#f4faf8", "#ffffff", "#0f2e2a", "#3d5f5a", "#0b6e63", "#ffffff"),
+            "\uD83C\uDFE5",
+            "M18 8h4v8h8v4h-8v8h-4v-8h-8v-4h8Z",
+            List.of("Privacy review", "Accessible UI", "Clinical sign-off"),
+            "#d3ece4"),
+        new Vertical(
+            "manufacturing",
+            "Manufacturing",
+            "Ironvale Fabrication",
+            "Fictional precision parts maker",
+            "Roll out plant-floor software between shifts, not during them",
+            "Releases to line-side apps are scheduled around production and can be reverted fast.",
+            List.of(
+                "Deploy window agreed with plant operations",
+                "Line-side terminals tested on the target build",
+                "Quality records export verified",
+                "Operator runbook updated"),
+            List.of("Work order tracking", "Quality inspections", "Machine maintenance"),
+            new Palette("#1c1c1e", "#2a2a2d", "#f5f5f5", "#c2c2c7", "#ff9f1c", "#1c1c1e"),
+            "\uD83C\uDFED",
+            "M20 4a6 6 0 1 0 0 12 6 6 0 0 0 0-12Zm0 4a2 2 0 1 1 0 4 2 2 0 0 1 0-4ZM20 20l3 3 7-1 2 5-4 3 1 7-6 1-3-4-3 4-6-1 1-7-4-3 2-5 7 1Z",
+            List.of("Shift-safe deploys", "Line-side tested", "Operator runbook"),
+            "#4a3a1e")
+    );
+
+    public static List<Vertical> all() {
+        return ALL;
+    }
+
+    public static Optional<Vertical> find(String id) {
+        return ALL.stream().filter(v -> v.id().equals(id)).findFirst();
+    }
+}

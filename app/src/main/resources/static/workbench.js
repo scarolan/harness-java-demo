@@ -1,0 +1,170 @@
+(function () {
+  'use strict';
+
+  var verticals = JSON.parse(document.getElementById('verticals-data').textContent);
+  var byId = {};
+  verticals.forEach(function (v) { byId[v.id] = v; });
+
+  function setText(id, value) { document.getElementById(id).textContent = value; }
+
+  function fillList(id, items) {
+    var list = document.getElementById(id);
+    list.replaceChildren.apply(list, items.map(function (item) {
+      var li = document.createElement('li');
+      li.textContent = item;
+      return li;
+    }));
+  }
+
+  function fillChips(items) {
+    var list = document.getElementById('v-stats');
+    list.replaceChildren.apply(list, items.map(function (item) {
+      var li = document.createElement('li');
+      var dot = document.createElement('span');
+      dot.className = 'chip-dot';
+      dot.setAttribute('aria-hidden', 'true');
+      li.append(dot, document.createTextNode(item));
+      return li;
+    }));
+  }
+
+  function applySkin(id, announce) {
+    var v = byId[id];
+    if (!v) { return; }
+    document.body.setAttribute('data-skin', v.id);
+    setText('v-company', v.company);
+    setText('v-tagline', v.tagline);
+    setText('v-headline', v.headline);
+    setText('v-summary', v.summary);
+    fillList('v-checks', v.release_checks);
+    fillList('v-focus', v.focus_areas);
+    setText('v-emoji', v.emoji);
+    document.getElementById('v-art').setAttribute('d', v.art);
+    fillChips(v.stats);
+    document.getElementById('skin-select').value = v.id;
+    if (announce) { setText('skin-status', v.label + ' skin applied: ' + v.company); }
+  }
+
+  document.getElementById('skin-select').addEventListener('change', function (event) {
+    applySkin(event.target.value, true);
+    history.replaceState(null, '', '#' + event.target.value);
+  });
+
+  function skinFromHash() { return location.hash.replace(/^#/, ''); }
+  window.addEventListener('hashchange', function () { applySkin(skinFromHash(), true); });
+  applySkin(skinFromHash(), false);
+
+  function facts(rows) {
+    var dl = document.createElement('dl');
+    dl.className = 'facts';
+    rows.forEach(function (row) {
+      var dt = document.createElement('dt');
+      dt.textContent = row[0];
+      var dd = document.createElement('dd');
+      if (row[2]) {
+        var tag = document.createElement('span');
+        tag.className = 'status-tag';
+        tag.textContent = row[1];
+        dd.appendChild(tag);
+      } else {
+        dd.textContent = row[1];
+      }
+      dl.append(dt, dd);
+    });
+    return dl;
+  }
+
+  function detail(text) {
+    var p = document.createElement('p');
+    p.className = 'detail';
+    p.textContent = text;
+    return p;
+  }
+
+  function setRingState(state, label) {
+    var rings = document.querySelector('.canary-rings');
+    if (!rings) { return; }
+    rings.setAttribute('data-state', state);
+    rings.querySelector('title').textContent = label;
+    rings.setAttribute('aria-label', label);
+    var caption = document.querySelector('.canary-caption');
+    if (caption) {
+      caption.textContent = {
+        loading: 'Loading status rings',
+        stable: 'Stable rings: no canary in progress. Status only, not a traffic chart',
+        active: 'Canary active: sweeping ring. Status only, not a traffic chart',
+        error: 'Status unavailable. Rings are decorative, not a traffic chart'
+      }[state] || 'Status rings, not a traffic chart';
+    }
+  }
+
+  function loadPanel(url, bodyId, what, render) {
+    var body = document.getElementById(bodyId);
+    body.setAttribute('aria-busy', 'true');
+    if (bodyId === 'canary-body') { setRingState('loading', 'Canary status loading'); }
+    fetch(url, { headers: { Accept: 'application/json' } })
+      .then(function (r) {
+        if (!r.ok) { throw new Error('HTTP ' + r.status); }
+        return r.json();
+      })
+      .then(function (data) {
+        body.replaceChildren.apply(body, render(data));
+      })
+      .catch(function (err) {
+        if (bodyId === 'canary-body') {
+          setRingState('error', 'Canary status could not be loaded');
+        }
+        var msg = document.createElement('p');
+        msg.className = 'error';
+        msg.setAttribute('role', 'alert');
+        msg.textContent = 'Could not load the ' + what + ' (' + err.message + ').';
+        var retry = document.createElement('button');
+        retry.type = 'button';
+        retry.className = 'retry';
+        retry.textContent = 'Retry';
+        retry.addEventListener('click', function () {
+          loadPanel(url, bodyId, what, render);
+        });
+        body.replaceChildren(msg, retry);
+      })
+      .finally(function () { body.setAttribute('aria-busy', 'false'); });
+  }
+
+  loadPanel('/api/release-passport', 'passport-body', 'release passport', function (p) {
+    return [
+      facts([
+        ['Service', p.service],
+        ['Version', p.version],
+        ['Environment', p.environment],
+        ['Image', p.image],
+        ['Digest', p.digest],
+        ['Commit', p.commit],
+        ['Built by', p.built_by],
+        ['Hostname', p.hostname],
+        ['Pipeline run', p.pipeline_run.id || 'Not provided'],
+        ['Approved by', p.approved_by.status, true],
+        ['AI verdict', p.ai_verdict.status, true],
+        ['Signature', p.signature.status, true],
+        ['Provenance', p.provenance.status, true],
+        ['SBOM', p.sbom.status + (p.sbom.name ? ': ' + p.sbom.name : ''), true]
+      ]),
+      detail(p.signature.detail + ' ' + p.approved_by.detail + ' ' + p.ai_verdict.detail
+        + ' ' + p.sbom.detail + ' Release metadata: ' + p.metadata_source + '.')
+    ];
+  });
+
+  loadPanel('/api/canary', 'canary-body', 'canary status', function (c) {
+    setRingState(c.canary_active ? 'active' : 'stable',
+      c.canary_active ? 'Canary active' : 'Stable: no canary in progress');
+    return [
+      facts([
+        ['State', c.state, true],
+        ['Strategy', c.strategy],
+        ['Stable version', c.stable_version],
+        ['Canary version', c.canary_version || 'None'],
+        ['Traffic', c.traffic_measured ? 'Measured' : 'Not measured']
+      ]),
+      detail(c.detail)
+    ];
+  });
+})();
