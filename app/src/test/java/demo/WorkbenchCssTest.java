@@ -61,6 +61,16 @@ class WorkbenchCssTest {
     }
 
     @Test
+    void doomDesktopTitleIsOneLineAndMobileTitleStillWraps() {
+        String css = css();
+        assertTrue(css.contains("@media (min-width: 769px) {\n  .doom-marquee h1 {\n"
+            + "    max-width: 100%;\n    font-size: clamp(2.75rem, 7vw, 6rem);\n"
+            + "    white-space: nowrap;\n  }\n}"));
+        assertTrue(css.contains(".doom-marquee h1 { font-size: clamp(2.7rem, 15vw, 4.5rem); }"));
+        assertTrue(css.contains("text-transform: uppercase; overflow-wrap: anywhere;"));
+    }
+
+    @Test
     void narrowViewportRulesArePresent() {
         String css = css();
         assertTrue(css.contains("@media (max-width: 600px)"));

@@ -6,7 +6,7 @@
 import { chromium } from 'playwright-core';
 
 const base = process.argv[2] || 'http://localhost:8080';
-const widths = [320, 390, 768, 1280];
+const widths = [320, 390, 768, 1024, 1280];
 const skins = ['financial', 'health', 'manufacturing', 'doom', 'retail'];
 const failures = [];
 
@@ -55,6 +55,12 @@ try {
           frame.dispatchEvent(new Event('load'));
           const loaded = loading.hidden && error.hidden && screen.getAttribute('aria-busy') === 'false';
           r.doomStates = errorShown && loadingShown && loaded;
+          const title = document.getElementById('doom-title');
+          const titleRange = document.createRange();
+          titleRange.selectNodeContents(title);
+          r.doomTitleLines = titleRange.getClientRects().length;
+          r.doomTitleFontSize = parseFloat(getComputedStyle(title).fontSize);
+          r.doomTitleWhiteSpace = getComputedStyle(title).whiteSpace;
         }
         return r;
       });
@@ -70,8 +76,11 @@ try {
         ? r.doomVisible && !r.industryVisible && r.doomSrc === 'http://localhost:30666'
           && r.doomTitle === 'DOOM interactive game demo' && r.doomLink === 'http://localhost:30666' && r.doomStates
         : !r.doomVisible && r.industryVisible;
+      const doomTitleOk = skin !== 'doom' || (width >= 1024
+        ? r.doomTitleLines === 1 && r.doomTitleWhiteSpace === 'nowrap' && r.doomTitleFontSize >= 44
+        : width <= 600 ? r.doomTitleLines > 1 && r.doomTitleWhiteSpace === 'normal' && r.doomTitleFontSize >= 43 : true);
       const ok = r.scrollW <= width && r.bodyScroll <= width && r.overflowing.length === 0
-        && r.rings === 'stable' && r.unsigned && doomOk && retailContentOk;
+        && r.rings === 'stable' && r.unsigned && doomOk && doomTitleOk && retailContentOk;
       if (!ok) { failures.push({ width, skin, ...r }); }
       console.log(`${ok ? 'PASS' : 'FAIL'} ${width}px ${skin} scrollW=${r.scrollW} overflow=[${r.overflowing.join('; ')}]`);
     }
@@ -84,4 +93,4 @@ if (failures.length) {
   console.error(`${failures.length} viewport check(s) failed`);
   process.exit(1);
 }
-console.log('All viewport checks passed: five skins, DOOM iframe states, no horizontal overflow at 320/390/768/1280px.');
+console.log('All viewport checks passed: five skins, DOOM iframe states, desktop one-line/mobile wrapped title, no horizontal overflow at 320/390/768/1024/1280px.');
