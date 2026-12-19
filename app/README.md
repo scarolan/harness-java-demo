@@ -55,7 +55,7 @@ Keep one forward running while using the workbench; both environments use the sa
 | `/runtime` | JSON Java version, JVM, OS, and heap |
 | `/workbench` | Vertical demo workbench: switch between fictional financial, health, manufacturing and Acme Retail skins (`#health` etc. selects one) |
 | `/api/verticals` | JSON content and palette for each skin |
-| `/api/release-passport` | JSON release status. The image is unsigned and has no provenance, and the passport says so |
+| `/api/release-passport` | JSON release status from deploy-time Helm `release.*` values. Signature and provenance show `verified` only when the pipeline's verification steps succeeded for a sha256 digest; otherwise `not_reported` or `not_verified` |
 | `/api/canary` | JSON canary status. Deploys are rolling, so this always reports `stable` with no canary; traffic is not measured or simulated |
 
 ## Customization

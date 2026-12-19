@@ -148,7 +148,7 @@ class AppTest {
         assertEquals(200, response.statusCode());
         assertTrue(response.headers().firstValue("Content-Type").orElse("").contains("application/json"));
         JsonNode passport = new ObjectMapper().readTree(response.body());
-        assertEquals("unsigned", passport.get("signature").get("status").asText());
+        assertEquals("not_reported", passport.get("signature").get("status").asText());
         assertFalse(passport.get("signature").get("verified").asBoolean());
         assertTrue(passport.has("environment"));
         assertTrue(passport.has("image"));

@@ -81,32 +81,110 @@ class ReleasePassportTest {
         }
     }
 
-    @Test
-    void reportsUnsignedUnverifiedAndNoProvenance() {
-        Map<?, ?> signature = section("signature");
-        assertEquals("unsigned", signature.get("status"));
-        assertEquals(false, signature.get("signed"));
-        assertEquals(false, signature.get("verified"));
-        assertTrue(signature.get("detail").toString().contains("Not signed in this demo"));
-        assertEquals("none", section("provenance").get("status"));
+    private static final String DIGEST = "sha256:" + "a".repeat(64);
+
+    private static Map<String, Object> verifiedRelease(String signature, String provenance, String digest) {
+        Map<String, String> vars = new java.util.HashMap<>();
+        vars.put("IMAGE_DIGEST", digest);
+        vars.put("SIGNATURE_VERIFICATION", signature);
+        vars.put("PROVENANCE_VERIFICATION", provenance);
+        return passportWith(vars::get);
     }
 
     @Test
-    void doesNotClaimHarnessApprovalOrAiVerdict() {
-        Map<String, Object> passport = passportWith(name -> "set");
+    void missingVerificationResultsAreNotReportedAndNeverVerified() {
+        Map<?, ?> signature = section("signature");
+        assertEquals("not_reported", signature.get("status"));
+        assertEquals(false, signature.get("signed"));
+        assertEquals(false, signature.get("verified"));
+        assertTrue(signature.get("detail").toString().contains("does not report a verified signature"));
+        assertEquals("not_reported", section("provenance").get("status"));
+        assertEquals(false, section("provenance").get("verified"));
+    }
+
+    @Test
+    void reportsVerifiedOnlyWhenPipelineStepsSucceededForADigest() {
+        Map<String, Object> passport = verifiedRelease("SUCCEEDED", "Succeeded", DIGEST);
+        Map<?, ?> signature = (Map<?, ?>) passport.get("signature");
+        Map<?, ?> provenance = (Map<?, ?>) passport.get("provenance");
+        assertEquals("verified", signature.get("status"));
+        assertEquals(true, signature.get("signed"));
+        assertEquals(true, signature.get("verified"));
+        assertTrue(signature.get("detail").toString().contains(DIGEST));
+        assertTrue(signature.get("detail").toString().contains("org.cosign_public_key"));
+        assertEquals("verified", provenance.get("status"));
+        assertEquals(true, provenance.get("verified"));
+        assertTrue(provenance.get("detail").toString().contains("SLSA provenance for " + DIGEST));
+    }
+
+    @Test
+    void failedOrDigestlessVerificationIsNotVerified() {
+        Map<String, Object> failed = verifiedRelease("FAILED", "SUCCEEDED", DIGEST);
+        assertEquals("not_verified", ((Map<?, ?>) failed.get("signature")).get("status"));
+        assertEquals(false, ((Map<?, ?>) failed.get("signature")).get("verified"));
+        assertTrue(((Map<?, ?>) failed.get("signature")).get("detail").toString().contains("FAILED"));
+        assertEquals("verified", ((Map<?, ?>) failed.get("provenance")).get("status"));
+
+        for (String digest : new String[] {null, "build-79", "<+artifact.digest>"}) {
+            Map<String, Object> passport = verifiedRelease("SUCCEEDED", "SUCCEEDED", digest);
+            for (String field : List.of("signature", "provenance")) {
+                Map<?, ?> section = (Map<?, ?>) passport.get(field);
+                assertEquals("not_verified", section.get("status"), field + " with digest " + digest);
+                assertEquals(false, section.get("verified"));
+                assertTrue(section.get("detail").toString().contains("no sha256 image digest"));
+            }
+        }
+    }
+
+    @Test
+    void unresolvedHarnessExpressionsAreTreatedAsMissing() {
+        Map<String, String> vars = Map.of(
+            "APPROVED_BY", "null",
+            "AI_VERDICT", "<+pipeline.stages.ai_security_analyst.spec.execution.steps.publish_verdict.output.outputVariables.VERDICT>",
+            "GIT_COMMIT", "null",
+            "SIGNATURE_VERIFICATION", "<+pipeline.stages.verify_release_dev.status>");
+        Map<String, Object> passport = passportWith(vars::get);
         assertEquals("not_recorded", ((Map<?, ?>) passport.get("approved_by")).get("status"));
-        assertTrue(((Map<?, ?>) passport.get("approved_by")).get("detail").toString()
-            .contains("lives on the pipeline execution"));
+        assertNull(((Map<?, ?>) passport.get("approved_by")).get("by"));
         assertEquals("not_available", ((Map<?, ?>) passport.get("ai_verdict")).get("status"));
-        assertTrue(((Map<?, ?>) passport.get("ai_verdict")).get("detail").toString()
-            .contains("not sent to this app"));
+        assertEquals(UNKNOWN, passport.get("commit"));
+        assertEquals("not_reported", ((Map<?, ?>) passport.get("signature")).get("status"));
+    }
+
+    @Test
+    void withoutReleaseMetadataDoesNotClaimApprovalOrAiVerdict() {
+        Map<String, Object> passport = passportWith(name -> null);
+        assertEquals("not_recorded", ((Map<?, ?>) passport.get("approved_by")).get("status"));
+        assertNull(((Map<?, ?>) passport.get("approved_by")).get("by"));
+        assertEquals("not_available", ((Map<?, ?>) passport.get("ai_verdict")).get("status"));
+        assertNull(((Map<?, ?>) passport.get("ai_verdict")).get("verdict"));
         assertEquals("external", ((Map<?, ?>) passport.get("sbom")).get("status"));
+    }
+
+    @Test
+    void reportsApprovalAndAiVerdictSuppliedByThePipeline() {
+        Map<String, String> vars = Map.of(
+            "APPROVED_BY", "Sean Carolan (sean.carolan@dev.harness.io)",
+            "AI_VERDICT", "WARN",
+            "AI_FINDINGS_COUNT", "4");
+        Map<String, Object> passport = passportWith(vars::get);
+        Map<?, ?> approval = (Map<?, ?>) passport.get("approved_by");
+        Map<?, ?> verdict = (Map<?, ?>) passport.get("ai_verdict");
+        assertEquals("approved", approval.get("status"));
+        assertEquals("Sean Carolan (sean.carolan@dev.harness.io)", approval.get("by"));
+        assertEquals("reported", verdict.get("status"));
+        assertEquals("WARN", verdict.get("verdict"));
+        assertEquals("4", verdict.get("findings_count"));
     }
 
     @Test
     void explainsWhereMetadataComesFrom() {
         assertTrue(passportWith(name -> null).get("metadata_source").toString()
             .contains("Deploy-time environment variables"));
+        for (String name : List.of("SIGNATURE_VERIFICATION", "PROVENANCE_VERIFICATION", "APPROVED_BY",
+                "AI_VERDICT", "AI_FINDINGS_COUNT", "SBOM_NAME", "PIPELINE_RUN_URL")) {
+            assertTrue(passportWith(n -> null).get("metadata_source").toString().contains(name), name);
+        }
         assertFalse(passportWith(name -> null).toString().contains("Harness signed"));
     }
 }

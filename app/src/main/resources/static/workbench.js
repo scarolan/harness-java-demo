@@ -203,14 +203,16 @@
         ['Commit', p.commit],
         ['Built by', p.built_by],
         ['Hostname', p.hostname],
-        ['Pipeline run', p.pipeline_run.id || 'Not provided'],
-        ['Approved by', p.approved_by.status, true],
-        ['AI verdict', p.ai_verdict.status, true],
+        ['Pipeline run', p.pipeline_run.id ? '#' + p.pipeline_run.id : 'Not provided'],
+        ['Approved by', p.approved_by.by || p.approved_by.status, true],
+        ['AI verdict', p.ai_verdict.verdict
+          ? p.ai_verdict.verdict + ' (' + (p.ai_verdict.findings_count || '?') + ' findings)'
+          : p.ai_verdict.status, true],
         ['Signature', p.signature.status, true],
         ['Provenance', p.provenance.status, true],
         ['SBOM', p.sbom.status + (p.sbom.name ? ': ' + p.sbom.name : ''), true]
       ]),
-      detail(p.signature.detail + ' ' + p.approved_by.detail + ' ' + p.ai_verdict.detail
+      detail(p.signature.detail + ' ' + p.provenance.detail + ' ' + p.approved_by.detail + ' ' + p.ai_verdict.detail
         + ' ' + p.sbom.detail + ' Release metadata: ' + p.metadata_source + '.')
     ];
   });
