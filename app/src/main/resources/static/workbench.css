@@ -215,6 +215,13 @@ body[data-skin="doom"] {
   letter-spacing: -0.035em; text-transform: uppercase; overflow-wrap: anywhere;
   color: #f5f2ed; text-shadow: 4px 4px 0 #8f160f, 0 0 22px #ff3b304d;
 }
+@media (min-width: 769px) {
+  .doom-marquee h1 {
+    max-width: 100%;
+    font-size: clamp(2.75rem, 7vw, 6rem);
+    white-space: nowrap;
+  }
+}
 .doom-tagline {
   max-width: 65ch; color: #d8d0c8; font-size: clamp(1rem, 2vw, 1.25rem);
   font-weight: 700; letter-spacing: 0.025em;
