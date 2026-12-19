@@ -101,8 +101,9 @@ main:focus { outline: none; }
 }
 .chip-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
 
-.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 1rem; min-width: 0; }
+.grid { display: flex; flex-wrap: wrap; gap: 1rem; min-width: 0; }
 .grid > * { min-width: 0; }
+.grid > .panel { flex: 1 1 300px; }
 .panel {
   position: relative;
   min-width: 0; max-width: 100%;
@@ -112,7 +113,7 @@ main:focus { outline: none; }
   padding: 1.25rem 1.5rem;
   box-shadow: 0 1px 0 var(--glow), 0 12px 30px -24px var(--text);
 }
-.panel.wide { grid-column: 1 / -1; min-width: 0; }
+.panel.wide { flex-basis: 100%; min-width: 0; }
 .panel-body, .list li { min-width: 0; overflow-wrap: anywhere; }
 .panel h2 {
   display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem;

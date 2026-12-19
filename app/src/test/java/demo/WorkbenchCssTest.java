@@ -36,6 +36,10 @@ class WorkbenchCssTest {
     void flexAndGridChildrenCanShrink() {
         String css = css();
         assertTrue(css.contains(".grid > * { min-width: 0; }"), "grid items must be allowed to shrink");
+        assertTrue(css.contains(".grid { display: flex; flex-wrap: wrap; gap: 1rem; min-width: 0; }"),
+            "visible cards share the available row instead of leaving an empty grid column");
+        assertTrue(css.contains(".grid > .panel { flex: 1 1 300px; }"));
+        assertTrue(css.contains(".panel.wide { flex-basis: 100%; min-width: 0; }"));
         assertTrue(css.contains(".hero-copy { grid-area: copy; min-width: 0; max-width: 68ch; }"));
         assertTrue(css.contains(".canary-layout > * { min-width: 0; max-width: 100%; }"));
         assertTrue(css.contains("grid-template-columns: minmax(0, max-content) minmax(0, 1fr)"),
