@@ -125,7 +125,32 @@ class VerticalContentTest {
             Verticals.Vertical actual = Verticals.find(expectedVertical.id()).orElseThrow();
             assertAll(expectedVertical.id(),
                 () -> assertEquals(expectedVertical, actual),
-                () -> assertEquals(expectedVertical.hashCode(), actual.hashCode()));
+                () -> assertEquals(expectedVertical.hashCode(), actual.hashCode()),
+                () -> assertVerticalAccessors(expectedVertical, actual));
         }
+    }
+
+    private static void assertVerticalAccessors(Verticals.Vertical expected, Verticals.Vertical actual) {
+        assertAll(
+            () -> assertEquals(expected.id(), actual.id()),
+            () -> assertEquals(expected.label(), actual.label()),
+            () -> assertEquals(expected.company(), actual.company()),
+            () -> assertEquals(expected.tagline(), actual.tagline()),
+            () -> assertEquals(expected.headline(), actual.headline()),
+            () -> assertEquals(expected.summary(), actual.summary()),
+            () -> assertEquals(expected.releaseChecks(), actual.releaseChecks()),
+            () -> assertEquals(expected.focusAreas(), actual.focusAreas()),
+            () -> assertEquals(expected.emoji(), actual.emoji()),
+            () -> assertEquals(expected.art(), actual.art()),
+            () -> assertEquals(expected.stats(), actual.stats()),
+            () -> assertEquals(expected.operationalFeed(), actual.operationalFeed()),
+            () -> assertEquals(expected.gradient(), actual.gradient()),
+            () -> assertAll("palette",
+                () -> assertEquals(expected.palette().background(), actual.palette().background()),
+                () -> assertEquals(expected.palette().surface(), actual.palette().surface()),
+                () -> assertEquals(expected.palette().text(), actual.palette().text()),
+                () -> assertEquals(expected.palette().muted(), actual.palette().muted()),
+                () -> assertEquals(expected.palette().accent(), actual.palette().accent()),
+                () -> assertEquals(expected.palette().onAccent(), actual.palette().onAccent())));
     }
 }
