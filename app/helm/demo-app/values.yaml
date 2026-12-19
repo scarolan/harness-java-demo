@@ -54,14 +54,3 @@ release:
   sbomName: ""
   aiVerdict: ""
   aiFindingsCount: ""
-
-doom:
-  replicaCount: 1
-  image:
-    repository: scdemo.harness.io/oci/docker/harness-doom
-    tag: latest
-    pullPolicy: IfNotPresent
-  service:
-    type: ClusterIP
-    port: 80
-    targetPort: 8080
