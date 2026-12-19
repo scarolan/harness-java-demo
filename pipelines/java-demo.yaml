@@ -377,33 +377,6 @@ pipeline:
               execution:
                 steps:
                   - step:
-                      name: Record Signed Release
-                      identifier: record_release_metadata
-                      type: ShellScript
-                      timeout: 5m
-                      spec:
-                        shell: Bash
-                        onDelegate: true
-                        delegateSelectors:
-                          - se-delegate
-                        source:
-                          type: Inline
-                          spec:
-                            script: |
-                              NS="java-demo-dev"
-                              DIGEST="<+pipeline.stages.build_and_test.spec.execution.steps.build_push.artifact_build_push.stepArtifacts.publishedImageArtifacts[0].digest>"
-                              SIGNATURE="<+pipeline.stages.verify_release_dev.spec.execution.steps.verify_release.steps.verify_signature.status>"
-                              PROVENANCE="<+pipeline.stages.verify_release_dev.spec.execution.steps.verify_release.steps.verify_provenance.status>"
-                              if [ "$SIGNATURE" != "SUCCEEDED" ] || [ "$PROVENANCE" != "SUCCEEDED" ]; then
-                                echo "Refusing to record an unverified release: signature=$SIGNATURE provenance=$PROVENANCE"
-                                exit 1
-                              fi
-                              IMAGE="scdemo.harness.io/oci/docker/harness-java-demo@$DIGEST"
-                              kubectl -n "$NS" set image deployment/demo-app demo-app="$IMAGE"
-                              kubectl -n "$NS" set env deployment/demo-app   APP_ENVIRONMENT="dev"   IMAGE="scdemo.harness.io/oci/docker/harness-java-demo:build-<+pipeline.sequenceId>"   IMAGE_DIGEST="$DIGEST"   GIT_COMMIT="<+codebase.commitSha>"   BUILT_BY="Harness CI, java_demo run #<+pipeline.sequenceId>"   SIGNATURE_VERIFICATION="$SIGNATURE"   PROVENANCE_VERIFICATION="$PROVENANCE"   APPROVED_BY=""   PIPELINE_RUN_ID="<+pipeline.sequenceId>"   PIPELINE_RUN_URL="<+pipeline.executionUrl>"   SBOM_NAME="<+pipeline.stages.supply_chain.spec.execution.steps.sbom.artifact_sbom.stepArtifacts.publishedSbomArtifacts[0].sbomName>"   AI_VERDICT="<+pipeline.stages.ai_security_analyst.spec.execution.steps.publish_verdict.output.outputVariables.VERDICT>"   AI_FINDINGS_COUNT="<+pipeline.stages.ai_security_analyst.spec.execution.steps.publish_verdict.output.outputVariables.FINDINGS_COUNT>"
-                              kubectl -n "$NS" rollout status deployment/demo-app --timeout=180s
-                              echo "Recorded verified release metadata for $IMAGE"
-                  - step:
                       identifier: smoke_test
                       type: ShellScript
                       spec:
@@ -411,6 +384,34 @@ pipeline:
                           type: Inline
                           spec:
                             script: |
+                              set -euo pipefail
+                              NS="java-demo-dev"
+                              DIGEST="<+pipeline.stages.build_and_test.spec.execution.steps.build_push.artifact_build_push.stepArtifacts.publishedImageArtifacts[0].digest>"
+                              SIGNATURE="<+pipeline.stages.verify_release_dev.spec.execution.steps.verify_release.steps.verify_signature.status>"
+                              PROVENANCE="<+pipeline.stages.verify_release_dev.spec.execution.steps.verify_release.steps.verify_provenance.status>"
+                              if [ "$SIGNATURE" != "SUCCEEDED" ] || [ "$PROVENANCE" != "SUCCEEDED" ]; then
+                                echo "Refusing unverified release: signature=$SIGNATURE provenance=$PROVENANCE"
+                                exit 1
+                              fi
+                              IMAGE="scdemo.harness.io/oci/docker/harness-java-demo@$DIGEST"
+                              kubectl -n "$NS" set image deployment/demo-app demo-app="$IMAGE"
+                              kubectl -n "$NS" set env deployment/demo-app \
+                                APP_ENVIRONMENT="dev" \
+                                IMAGE="scdemo.harness.io/oci/docker/harness-java-demo:build-<+pipeline.sequenceId>" \
+                                IMAGE_DIGEST="$DIGEST" \
+                                GIT_COMMIT="<+codebase.commitSha>" \
+                                BUILT_BY="Harness CI, java_demo run #<+pipeline.sequenceId>" \
+                                SIGNATURE_VERIFICATION="$SIGNATURE" \
+                                PROVENANCE_VERIFICATION="$PROVENANCE" \
+                                APPROVED_BY="" \
+                                PIPELINE_RUN_ID="<+pipeline.sequenceId>" \
+                                PIPELINE_RUN_URL="<+pipeline.executionUrl>" \
+                                SBOM_NAME="<+pipeline.stages.supply_chain.spec.execution.steps.sbom.artifact_sbom.stepArtifacts.publishedSbomArtifacts[0].sbomName>" \
+                                AI_VERDICT="<+pipeline.stages.ai_security_analyst.spec.execution.steps.publish_verdict.output.outputVariables.VERDICT>" \
+                                AI_FINDINGS_COUNT="<+pipeline.stages.ai_security_analyst.spec.execution.steps.publish_verdict.output.outputVariables.FINDINGS_COUNT>"
+                              kubectl -n "$NS" rollout status deployment/demo-app --timeout=180s
+                              echo "Recorded verified release metadata for $IMAGE"
+
                               SVC_URL="http://demo-app.java-demo-dev.svc.cluster.local"
                               echo "Waiting for service to be ready..."
                               for i in $(seq 1 10); do
@@ -560,33 +561,6 @@ pipeline:
               execution:
                 steps:
                   - step:
-                      name: Record Signed Release
-                      identifier: record_release_metadata
-                      type: ShellScript
-                      timeout: 5m
-                      spec:
-                        shell: Bash
-                        onDelegate: true
-                        delegateSelectors:
-                          - se-delegate
-                        source:
-                          type: Inline
-                          spec:
-                            script: |
-                              NS="java-demo-prod"
-                              DIGEST="<+pipeline.stages.build_and_test.spec.execution.steps.build_push.artifact_build_push.stepArtifacts.publishedImageArtifacts[0].digest>"
-                              SIGNATURE="<+pipeline.stages.verify_release_prod.spec.execution.steps.verify_release.steps.verify_signature.status>"
-                              PROVENANCE="<+pipeline.stages.verify_release_prod.spec.execution.steps.verify_release.steps.verify_provenance.status>"
-                              if [ "$SIGNATURE" != "SUCCEEDED" ] || [ "$PROVENANCE" != "SUCCEEDED" ]; then
-                                echo "Refusing to record an unverified release: signature=$SIGNATURE provenance=$PROVENANCE"
-                                exit 1
-                              fi
-                              IMAGE="scdemo.harness.io/oci/docker/harness-java-demo@$DIGEST"
-                              kubectl -n "$NS" set image deployment/demo-app demo-app="$IMAGE"
-                              kubectl -n "$NS" set env deployment/demo-app   APP_ENVIRONMENT="prod"   IMAGE="scdemo.harness.io/oci/docker/harness-java-demo:build-<+pipeline.sequenceId>"   IMAGE_DIGEST="$DIGEST"   GIT_COMMIT="<+codebase.commitSha>"   BUILT_BY="Harness CI, java_demo run #<+pipeline.sequenceId>"   SIGNATURE_VERIFICATION="$SIGNATURE"   PROVENANCE_VERIFICATION="$PROVENANCE"   APPROVED_BY="Harness production approval, run #<+pipeline.sequenceId>"   PIPELINE_RUN_ID="<+pipeline.sequenceId>"   PIPELINE_RUN_URL="<+pipeline.executionUrl>"   SBOM_NAME="<+pipeline.stages.supply_chain.spec.execution.steps.sbom.artifact_sbom.stepArtifacts.publishedSbomArtifacts[0].sbomName>"   AI_VERDICT="<+pipeline.stages.ai_security_analyst.spec.execution.steps.publish_verdict.output.outputVariables.VERDICT>"   AI_FINDINGS_COUNT="<+pipeline.stages.ai_security_analyst.spec.execution.steps.publish_verdict.output.outputVariables.FINDINGS_COUNT>"
-                              kubectl -n "$NS" rollout status deployment/demo-app --timeout=180s
-                              echo "Recorded verified release metadata for $IMAGE"
-                  - step:
                       identifier: smoke_test
                       type: ShellScript
                       spec:
@@ -594,6 +568,34 @@ pipeline:
                           type: Inline
                           spec:
                             script: |
+                              set -euo pipefail
+                              NS="java-demo-prod"
+                              DIGEST="<+pipeline.stages.build_and_test.spec.execution.steps.build_push.artifact_build_push.stepArtifacts.publishedImageArtifacts[0].digest>"
+                              SIGNATURE="<+pipeline.stages.verify_release_prod.spec.execution.steps.verify_release.steps.verify_signature.status>"
+                              PROVENANCE="<+pipeline.stages.verify_release_prod.spec.execution.steps.verify_release.steps.verify_provenance.status>"
+                              if [ "$SIGNATURE" != "SUCCEEDED" ] || [ "$PROVENANCE" != "SUCCEEDED" ]; then
+                                echo "Refusing unverified release: signature=$SIGNATURE provenance=$PROVENANCE"
+                                exit 1
+                              fi
+                              IMAGE="scdemo.harness.io/oci/docker/harness-java-demo@$DIGEST"
+                              kubectl -n "$NS" set image deployment/demo-app demo-app="$IMAGE"
+                              kubectl -n "$NS" set env deployment/demo-app \
+                                APP_ENVIRONMENT="prod" \
+                                IMAGE="scdemo.harness.io/oci/docker/harness-java-demo:build-<+pipeline.sequenceId>" \
+                                IMAGE_DIGEST="$DIGEST" \
+                                GIT_COMMIT="<+codebase.commitSha>" \
+                                BUILT_BY="Harness CI, java_demo run #<+pipeline.sequenceId>" \
+                                SIGNATURE_VERIFICATION="$SIGNATURE" \
+                                PROVENANCE_VERIFICATION="$PROVENANCE" \
+                                APPROVED_BY="Harness production approval, run #<+pipeline.sequenceId>" \
+                                PIPELINE_RUN_ID="<+pipeline.sequenceId>" \
+                                PIPELINE_RUN_URL="<+pipeline.executionUrl>" \
+                                SBOM_NAME="<+pipeline.stages.supply_chain.spec.execution.steps.sbom.artifact_sbom.stepArtifacts.publishedSbomArtifacts[0].sbomName>" \
+                                AI_VERDICT="<+pipeline.stages.ai_security_analyst.spec.execution.steps.publish_verdict.output.outputVariables.VERDICT>" \
+                                AI_FINDINGS_COUNT="<+pipeline.stages.ai_security_analyst.spec.execution.steps.publish_verdict.output.outputVariables.FINDINGS_COUNT>"
+                              kubectl -n "$NS" rollout status deployment/demo-app --timeout=180s
+                              echo "Recorded verified release metadata for $IMAGE"
+
                               SVC_URL="http://demo-app.java-demo-prod.svc.cluster.local"
                               echo "Waiting for service to be ready..."
                               for i in $(seq 1 10); do
