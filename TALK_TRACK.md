@@ -22,7 +22,7 @@ Change one visible property → fix the vulnerability Trivy finds → let Harnes
 - Prepare the intended Commons Text 1.9 fixture or its recorded Trivy evidence. The vulnerable fixture is an inventory match, not an exploit demonstration.
 - Check the GitHub triggers, local delegate, Kubernetes cluster, and recorded fallback runs.
 - To show the bonus skin, start `./scripts/doom-port-forward.sh` for `java-demo-dev` (or pass `java-demo-prod`) and keep it running. The companion service is ClusterIP, avoiding a fixed NodePort collision; `DOOM_URL` stays `http://localhost:30666` in either environment. Stop one forward before switching namespaces.
-- The release passport is **unsigned** unless/until signed-release work is added. Do not imply that this demo signs or verifies the release.
+- The release passport shows signature and provenance as **verified** only when the deploy's Verify Release stage succeeded for that image digest. Check a run deployed with that stage before claiming it; a local or older build shows `not_reported`.
 
 ## Run of show
 
@@ -93,7 +93,7 @@ Use the **Vertical skin** selector to show:
 
 For the bonus moment, select **Can it run Doom?**. The hero reads **HARNESS RUNS DOOM** with **Knee-Deep in the Dead**. This is the **existing real WASM DOOM demo**, embedded with loading, error, retry, and open-in-new-tab behavior—not a recreated game or a screenshot.
 
-Finally, open the release passport and state plainly that it is **unsigned** unless/until signed-release work is added.
+Finally, open the release passport. Show the digest, the verified signature and provenance, the approver, the pipeline run, the SBOM name, and the AI verdict, all supplied by the pipeline at deploy time. If they show `not_reported`, say plainly that this build was not deployed through the verification stages.
 
 ## Close
 
