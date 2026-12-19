@@ -13,6 +13,10 @@ spec:
     metadata:
       labels:
         app: demo-app
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/path: "/metrics"
+        prometheus.io/port: {{ .Values.service.targetPort | quote }}
     spec:
       {{- if .Values.dockercfg }}
       imagePullSecrets:
@@ -71,3 +75,16 @@ spec:
             periodSeconds: 5
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
+          {{ if .Values.canary.configMapName }}
+          volumeMounts:
+            - name: canary-status
+              mountPath: /etc/demo/canary
+              readOnly: true
+          {{ end }}
+      {{ if .Values.canary.configMapName }}
+      volumes:
+        - name: canary-status
+          configMap:
+            name: {{ .Values.canary.configMapName }}
+            optional: true
+      {{ end }}
