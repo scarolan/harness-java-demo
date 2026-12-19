@@ -41,7 +41,10 @@ public class Verticals {
             "\uD83C\uDFE6",
             "M4 26 20 12l16 14M8 24v14M20 24v14M32 24v14M4 40h32M2 24h36",
             List.of("Change evidence", "Approval trail", "Fast rollback"),
-            List.of(),
+            List.of(
+                "09:48 - Sample fraud review assigned to an analyst",
+                "09:36 - Sample payment settlement reconciled",
+                "09:21 - Sample statement export completed"),
             "#1b3a6b"),
         new Vertical(
             "health",
@@ -60,7 +63,10 @@ public class Verticals {
             "\uD83C\uDFE5",
             "M18 8h4v8h8v4h-8v8h-4v-8h-8v-4h8Z",
             List.of("Privacy review", "Accessible UI", "Clinical sign-off"),
-            List.of(),
+            List.of(
+                "09:46 - Sample appointment reminder queued",
+                "09:31 - Sample lab result review assigned",
+                "09:17 - Sample care-team handoff recorded"),
             "#d3ece4"),
         new Vertical(
             "manufacturing",
@@ -79,7 +85,10 @@ public class Verticals {
             "\uD83C\uDFED",
             "M20 4a6 6 0 1 0 0 12 6 6 0 0 0 0-12Zm0 4a2 2 0 1 1 0 4 2 2 0 0 1 0-4ZM20 20l3 3 7-1 2 5-4 3 1 7-6 1-3-4-3 4-6-1 1-7-4-3 2-5 7 1Z",
             List.of("Shift-safe deploys", "Line-side tested", "Operator runbook"),
-            List.of(),
+            List.of(
+                "09:44 - Sample quality hold logged for inspection",
+                "09:29 - Sample maintenance handoff acknowledged",
+                "09:12 - Sample shift deployment scheduled"),
             "#4a3a1e"),
         new Vertical(
             "doom",

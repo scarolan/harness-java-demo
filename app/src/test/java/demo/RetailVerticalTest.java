@@ -73,10 +73,11 @@ class RetailVerticalTest {
             JsonNode body = MAPPER.readTree(response.body());
             assertEquals(5, body.size());
             assertEquals(expectedRetail(), body.get(4));
-            for (int i = 0; i < 4; i++) {
-                assertTrue(body.get(i).get("operational_feed").isEmpty(),
-                    "Existing skin should not show a retail feed: " + body.get(i).get("id").asText());
+            for (int i = 0; i < 3; i++) {
+                assertEquals(3, body.get(i).get("operational_feed").size(),
+                    "Industry skin should show its own sample feed: " + body.get(i).get("id").asText());
             }
+            assertTrue(body.get(3).get("operational_feed").isEmpty(), "DOOM has no industry feed");
         } finally {
             app.stop();
         }
