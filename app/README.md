@@ -34,6 +34,17 @@ docker build -t demo-app:latest .
 helm upgrade --install demo-app helm/demo-app -n demo --create-namespace
 ```
 
+## DOOM bonus skin
+
+The Helm chart deploys `svc/demo-app-doom` as **ClusterIP**, so dev and prod do not reserve a shared fixed NodePort. The app's `DOOM_URL` default remains `http://localhost:30666`. From the repository root, forward the service in the environment you want to show:
+
+```bash
+./scripts/doom-port-forward.sh                 # java-demo-dev (default)
+./scripts/doom-port-forward.sh java-demo-prod  # production
+```
+
+Keep one forward running while using the workbench; both environments use the same local URL. Stop it with Ctrl+C before switching namespaces.
+
 ## Endpoints
 
 | Path | Description |

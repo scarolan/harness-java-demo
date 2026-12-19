@@ -21,7 +21,7 @@ Change one visible property → fix the vulnerability Trivy finds → let Harnes
 - Prepare a Cosmos workspace for `scarolan/harness-java-demo` with Java 25 and Maven.
 - Prepare the intended Commons Text 1.9 fixture or its recorded Trivy evidence. The vulnerable fixture is an inventory match, not an exploit demonstration.
 - Check the GitHub triggers, local delegate, Kubernetes cluster, and recorded fallback runs.
-- Confirm the external DOOM demo is available if you will show the bonus skin.
+- To show the bonus skin, start `./scripts/doom-port-forward.sh` for `java-demo-dev` (or pass `java-demo-prod`) and keep it running. The companion service is ClusterIP, avoiding a fixed NodePort collision; `DOOM_URL` stays `http://localhost:30666` in either environment. Stop one forward before switching namespaces.
 - The release passport is **unsigned** unless/until signed-release work is added. Do not imply that this demo signs or verifies the release.
 
 ## Run of show

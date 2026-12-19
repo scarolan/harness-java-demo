@@ -96,7 +96,7 @@ public class Verticals {
             new Palette("#080808", "#151515", "#f5f2ed", "#c7bdb4", "#ff4438", "#090909"),
             "\uD83D\uDD25",
             "M4 4h32v36H4ZM10 10h20v10H10ZM10 26h20M14 32h12",
-            List.of("Real DOOM demo", "NodePort 30666", "Bonus skin"),
+            List.of("Real DOOM demo", "Port-forward 30666", "Bonus skin"),
             List.of(),
             "#6b120c"),
         new Vertical(
