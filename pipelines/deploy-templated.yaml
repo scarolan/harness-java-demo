@@ -340,44 +340,183 @@ pipeline:
     - stage:
         name: Deploy to Dev
         identifier: deploy_to_dev
-        template:
-          templateRef: org.demo_deploy_k8s
-          versionLabel: v1
-          templateInputs:
-            type: Deployment
-            spec:
-              service:
-                serviceRef: ${SERVICE_REF}
-                serviceInputs:
-                  serviceDefinition:
-                    type: Kubernetes
-                    spec:
-                      artifacts:
-                        primary:
-                          sources:
-                            - identifier: demo_image
-                              type: DockerRegistry
-                              spec:
-                                tag: build-<+pipeline.sequenceId>
-                      manifests:
-                        - manifest:
-                            identifier: values_override
-                            type: Values
+        description: Real one-pod canary with HTTP checks, Prometheus metrics and AI Verify before promotion
+        type: Deployment
+        spec:
+          deploymentType: Kubernetes
+          service:
+            serviceRef: ${SERVICE_REF}
+            serviceInputs:
+              serviceDefinition:
+                type: Kubernetes
+                spec:
+                  artifacts:
+                    primary:
+                      sources:
+                        - identifier: demo_image
+                          type: DockerRegistry
+                          spec:
+                            tag: build-<+pipeline.sequenceId>
+                  manifests:
+                    - manifest:
+                        identifier: values_override
+                        type: Values
+                        spec:
+                          store:
+                            type: Inline
                             spec:
-                              store:
+                              content: |
+                                image:
+                                  repository: ${IMAGE_REPO}
+                                  tag: <+artifact.tag>
+                                dockercfg: <+artifacts.primary.imagePullSecret>
+          environment:
+            environmentRef: ${ENV_REF}
+            infrastructureDefinitions:
+              - identifier: ${INFRA_DEF}
+          execution:
+            steps:
+                  - step:
+                      name: Mark canary starting
+                      identifier: mark_canary_start
+                      type: ShellScript
+                      timeout: 3m
+                      spec:
+                        shell: Bash
+                        onDelegate: true
+                        delegateSelectors:
+                          - se-delegate
+                        source:
+                          type: Inline
+                          spec:
+                            script: |
+                              set -euo pipefail
+                              kubectl -n java-demo-dev create configmap demo-app-canary \
+                                --from-literal=state=canary --from-literal=strategy=canary \
+                                --from-literal=stableVersion=previous \
+                                --from-literal=canaryVersion="build-<+pipeline.sequenceId>" \
+                                --from-literal=traffic="1 canary pod" \
+                                --from-literal=verification=pending \
+                                --from-literal=message="Canary pod starting" \
+                                --dry-run=client -o yaml | kubectl apply -f -
+                  - step:
+                      name: Canary
+                      identifier: canary
+                      type: K8sCanaryDeploy
+                      timeout: 10m
+                      spec:
+                        instanceSelection:
+                          type: Count
+                          spec:
+                            count: 1
+                        skipDryRun: false
+                  - step:
+                      name: Check the canary
+                      identifier: check_canary
+                      type: ShellScript
+                      timeout: 5m
+                      spec:
+                        shell: Bash
+                        onDelegate: true
+                        delegateSelectors:
+                          - se-delegate
+                        source:
+                          type: Inline
+                          spec:
+                            script: |
+                              set -euo pipefail
+                              NS=java-demo-dev
+                              IP=$(kubectl -n "$NS" get pods -l app=demo-app,harness.io/track=canary -o jsonpath='{.items[0].status.podIP}')
+                              [ -n "$IP" ] || { echo "No canary pod found"; exit 1; }
+                              echo "Canary pod IP: $IP"
+                              for path in /health /version /metrics; do
+                                code=$(curl -s -o /tmp/canary-response -w '%{http_code}' --max-time 5 "http://$IP:8080$path")
+                                echo "$path -> $code"
+                                [ "$code" = 200 ] || { echo "FAIL: canary returned $code on $path"; exit 1; }
+                              done
+                              grep -q 'java_demo_up 1' /tmp/canary-response
+                              kubectl -n "$NS" create configmap demo-app-canary \
+                                --from-literal=state=verifying --from-literal=strategy=canary \
+                                --from-literal=stableVersion=previous \
+                                --from-literal=canaryVersion="build-<+pipeline.sequenceId>" \
+                                --from-literal=traffic="1 canary pod" \
+                                --from-literal=verification=http_passed \
+                                --from-literal=message="HTTP checks passed; Prometheus and AI Verify running" \
+                                --dry-run=client -o yaml | kubectl apply -f -
+                  - parallel:
+                      steps:
+                        - step:
+                            name: Verify canary with AI
+                            identifier: verify_canary_metrics
+                            type: Verify
+                            timeout: 8m
+                            spec:
+                              type: Canary
+                              monitoredServiceRef: java_demo_dev
+                              spec:
+                                sensitivity: High
+                                duration: 3m
+                                deploymentTag: <+artifact.tag>
+                        - step:
+                            name: Check Prometheus metrics
+                            identifier: check_prometheus
+                            type: ShellScript
+                            timeout: 5m
+                            spec:
+                              shell: Bash
+                              onDelegate: true
+                              delegateSelectors:
+                                - se-delegate
+                              source:
                                 type: Inline
                                 spec:
-                                  content: |
-                                    image:
-                                      repository: ${IMAGE_REPO}
-                                      tag: <+artifact.tag>
-                                    dockercfg: <+artifacts.primary.imagePullSecret>
-              environment:
-                environmentRef: ${ENV_REF}
-                infrastructureDefinitions:
-                  - identifier: ${INFRA_DEF}
-              execution:
-                steps:
+                                  script: |
+                                    set -euo pipefail
+                                    PROM=http://prometheus-server.prometheus.svc.cluster.local
+                                    UP=$(curl -sfG "$PROM/api/v1/query" --data-urlencode 'query=min(java_demo_up{namespace="java-demo-dev"})')
+                                    echo "$UP"
+                                    echo "$UP" | grep -Eq '"value":\[[^]]+,"1(\.0+)?"\]'
+                                    ERR=$(curl -sfG "$PROM/api/v1/query" --data-urlencode 'query=sum(rate(java_demo_http_request_errors_total{namespace="java-demo-dev"}[1m]))')
+                                    echo "$ERR"
+                                    echo "$ERR" | grep -Eq '"value":\[[^]]+,"0(\.0+)?"\]'
+                                    echo "PASS: canary is up and its request error rate is zero"
+                  - step:
+                      name: Mark canary verified
+                      identifier: mark_canary_verified
+                      type: ShellScript
+                      timeout: 3m
+                      spec:
+                        shell: Bash
+                        onDelegate: true
+                        delegateSelectors:
+                          - se-delegate
+                        source:
+                          type: Inline
+                          spec:
+                            script: |
+                              set -euo pipefail
+                              kubectl -n java-demo-dev create configmap demo-app-canary \
+                                --from-literal=state=promoting --from-literal=strategy=canary \
+                                --from-literal=stableVersion=previous \
+                                --from-literal=canaryVersion="build-<+pipeline.sequenceId>" \
+                                --from-literal=traffic="1 canary pod" \
+                                --from-literal=verification=passed \
+                                --from-literal=message="Canary verified by HTTP, Prometheus and AI Verify; promoting" \
+                                --dry-run=client -o yaml | kubectl apply -f -
+                  - step:
+                      name: Remove canary
+                      identifier: canary_delete
+                      type: K8sCanaryDelete
+                      timeout: 10m
+                      spec: {}
+                  - step:
+                      name: Roll out
+                      identifier: rolling_deploy
+                      type: K8sRollingDeploy
+                      timeout: 10m
+                      spec:
+                        skipDryRun: false
+                        pruningEnabled: false
                   - step:
                       identifier: smoke_test
                       type: ShellScript
@@ -421,7 +560,14 @@ pipeline:
                                   echo "PASS: /health returns healthy"
                                   curl -sf "$SVC_URL/version"
                                   echo ""
-                                  echo "Smoke test passed!"
+                                  kubectl -n "$NS" create configmap demo-app-canary \
+                                --from-literal=state=stable --from-literal=strategy=canary \
+                                --from-literal=stableVersion="build-<+pipeline.sequenceId>" \
+                                --from-literal=canaryVersion="" --from-literal=traffic="Stable" \
+                                --from-literal=verification=passed \
+                                --from-literal=message="Canary verified by HTTP, Prometheus and AI Verify; promoted" \
+                                --dry-run=client -o yaml | kubectl apply -f -
+                              echo "Smoke test passed!"
                                   exit 0
                                 fi
                                 echo "  attempt $i/10..."
@@ -430,6 +576,49 @@ pipeline:
                               echo "FAIL: service not healthy after 30s"
                               exit 1
 
+            rollbackSteps:
+                  - step:
+                      name: Mark canary failed
+                      identifier: mark_canary_failed
+                      type: ShellScript
+                      timeout: 3m
+                      spec:
+                        shell: Bash
+                        onDelegate: true
+                        delegateSelectors:
+                          - se-delegate
+                        source:
+                          type: Inline
+                          spec:
+                            script: |
+                              set -euo pipefail
+                              kubectl -n java-demo-dev create configmap demo-app-canary \
+                                --from-literal=state=failed --from-literal=strategy=canary \
+                                --from-literal=stableVersion=previous \
+                                --from-literal=canaryVersion="build-<+pipeline.sequenceId>" \
+                                --from-literal=traffic="1 canary pod" \
+                                --from-literal=verification=failed \
+                                --from-literal=message="Canary verification failed; rolling back" \
+                                --dry-run=client -o yaml | kubectl apply -f -
+                  - step:
+                      name: Remove canary
+                      identifier: rollback_canary_delete
+                      type: K8sCanaryDelete
+                      timeout: 10m
+                      spec: {}
+                  - step:
+                      name: Roll back
+                      identifier: rolling_rollback
+                      type: K8sRollingRollback
+                      timeout: 10m
+                      spec:
+                        pruningEnabled: false
+        failureStrategies:
+          - onFailure:
+              errors:
+                - AllErrors
+              action:
+                type: StageRollback
     - stage:
         name: Resilience
         identifier: resilience
