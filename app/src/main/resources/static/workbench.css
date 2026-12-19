@@ -51,8 +51,9 @@ main { flex: 1; width: 100%; max-width: 1080px; min-width: 0; margin: 0 auto; pa
 main:focus { outline: none; }
 
 .hero {
-  position: relative; display: flex; flex-wrap: wrap; gap: 1.75rem; align-items: center;
-  min-width: 0; margin-bottom: 2rem; padding: 2rem 1.75rem; overflow: hidden;
+  position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(240px, 300px);
+  grid-template-areas: "copy art"; gap: 2rem; align-items: center;
+  min-width: 0; margin-bottom: 2rem; padding: 2rem; overflow: hidden;
   background: var(--surface);
   border: 1px solid var(--muted);
   border-radius: 20px;
@@ -70,18 +71,31 @@ main:focus { outline: none; }
 }
 .hero > * { position: relative; z-index: 1; }
 .hero-art {
-  flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 0.5rem;
-  width: 132px; padding: 1rem 0.5rem; border-radius: 16px;
+  position: relative; isolation: isolate; overflow: hidden;
+  grid-area: art; justify-self: end; width: 100%; max-width: 300px; min-height: 320px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.85rem;
+  padding: 1.5rem; border-radius: 18px;
   background: var(--glow); border: 1px solid var(--muted);
 }
-.hero-emoji { font-size: 4rem; line-height: 1.1; }
+.hero-art::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background-image: radial-gradient(circle, var(--accent) 0 1px, transparent 1.5px);
+  background-size: 20px 20px; opacity: 0.16;
+}
+.hero-art::after {
+  content: ''; position: absolute; z-index: -1; width: 220px; height: 220px;
+  border: 1px solid var(--accent); border-radius: 50%; opacity: 0.28;
+  box-shadow: 0 0 0 28px var(--glow), 0 0 64px var(--glow);
+  pointer-events: none;
+}
+.hero-emoji { font-size: 6rem; line-height: 1.1; }
 .demo-hero-emoji {
   display: inline-block; max-width: 100%; padding: 0.2rem 0.5rem;
-  font-size: 2rem; line-height: 1.2; overflow-wrap: anywhere;
+  font-size: 2.25rem; line-height: 1.2; overflow-wrap: anywhere;
   background: var(--surface); border: 1px solid var(--accent); border-radius: 999px;
 }
-.hero-mark { width: 76px; height: 84px; color: var(--accent); }
-.hero-copy { min-width: 0; flex: 1 1 240px; }
+.hero-mark { width: 128px; height: 140px; color: var(--accent); }
+.hero-copy { grid-area: copy; min-width: 0; max-width: 68ch; }
 .eyebrow, .hero h1, .summary, .note { overflow-wrap: anywhere; }
 .eyebrow { color: var(--accent); font-weight: 700; font-size: 0.95rem; margin-bottom: 0.5rem; letter-spacing: 0.02em; }
 .hero h1 { font-size: clamp(1.7rem, 4vw, 2.6rem); line-height: 1.15; letter-spacing: -0.02em; margin-bottom: 0.75rem; }
@@ -279,13 +293,14 @@ body[data-skin="doom"] {
   .facts dd { margin-bottom: 0.4rem; }
   main { padding: 1.25rem 1rem; }
   .topbar { padding: 1rem; }
-  .hero { flex-direction: column; align-items: stretch; padding: 1.5rem 1.25rem; gap: 1.25rem; }
-  .hero-copy { flex: 1 1 auto; width: 100%; }
+  .hero { display: flex; flex-direction: column; align-items: stretch; padding: 1.5rem 1.25rem; gap: 1.25rem; }
+  .hero-copy { width: 100%; max-width: none; }
   .hero h1 { font-size: clamp(1.5rem, 7vw, 2rem); }
   .panel { padding: 1.1rem 1rem; }
   .canary-layout { justify-content: center; }
   .canary-copy { flex-basis: 100%; }
-  .hero-art { flex-direction: row; width: 100%; padding: 0.6rem 1rem; gap: 1rem; justify-content: center; }
+  .hero-art { flex-direction: row; width: 100%; max-width: none; min-height: 0; padding: 0.6rem 1rem; gap: 1rem; justify-content: center; }
+  .hero-art::after { display: none; }
   .hero-emoji { font-size: 2.75rem; }
   .demo-hero-emoji { font-size: 1.75rem; }
   .hero-mark { width: 48px; height: 54px; }
