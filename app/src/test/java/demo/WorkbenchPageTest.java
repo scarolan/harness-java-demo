@@ -48,9 +48,14 @@ class WorkbenchPageTest {
             Pattern.DOTALL).matcher(html);
         assertTrue(m.find(), "embedded vertical data missing");
         JsonNode data = new ObjectMapper().readTree(m.group(1));
-        assertEquals(4, data.size());
+        assertEquals(5, data.size());
         assertEquals("health", data.get(1).get("id").asText());
         assertTrue(data.get(2).get("release_checks").isArray());
+        assertEquals("doom", data.get(3).get("id").asText());
+        assertEquals("retail", data.get(4).get("id").asText());
+        assertEquals("Northstar Retail Group", data.get(4).get("company").asText());
+        assertEquals(3, data.get(4).get("stats").size());
+        assertEquals(3, data.get(4).get("operational_feed").size());
         assertTrue(data.get(0).get("palette").has("on_accent"));
         assertTrue(data.get(0).has("emoji"));
         assertTrue(data.get(0).has("art"));
@@ -70,6 +75,8 @@ class WorkbenchPageTest {
         assertTrue(html.contains("role=\"img\" aria-labelledby=\"canary-rings-title\""));
         assertTrue(html.contains("aria-hidden=\"true\">&#128038;</text>"));
         assertTrue(html.contains("class=\"hero-art\" aria-hidden=\"true\""));
+        assertTrue(html.contains("id=\"v-feed-panel\" class=\"panel\" aria-labelledby=\"feed-title\" hidden"));
+        assertTrue(html.contains("<ul id=\"v-feed\" class=\"list\"></ul>"));
     }
 
     @Test
@@ -93,9 +100,9 @@ class WorkbenchPageTest {
         var emoji = Verticals.all().stream().map(Verticals.Vertical::emoji).distinct().count();
         var art = Verticals.all().stream().map(Verticals.Vertical::art).distinct().count();
         var gradients = Verticals.all().stream().map(Verticals.Vertical::gradient).distinct().count();
-        assertEquals(4, emoji);
-        assertEquals(4, art);
-        assertEquals(4, gradients);
+        assertEquals(5, emoji);
+        assertEquals(5, art);
+        assertEquals(5, gradients);
         for (Verticals.Vertical v : Verticals.all()) {
             assertEquals(3, v.stats().size());
             assertTrue(v.art().length() > 10);

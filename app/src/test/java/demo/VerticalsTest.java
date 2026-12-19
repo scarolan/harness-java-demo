@@ -1,7 +1,6 @@
 package demo;
 
 import org.junit.jupiter.api.Test;
-
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -12,12 +11,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class VerticalsTest {
     @Test
-    void offersThreeIndustrySkinsAndTheDoomBonus() {
+    void offersThreeIndustrySkinsDoomAndRetail() {
         List<String> ids = Verticals.all().stream().map(Verticals.Vertical::id).toList();
-        assertEquals(List.of("financial", "health", "manufacturing", "doom"), ids);
+        assertEquals(List.of("financial", "health", "manufacturing", "doom", "retail"), ids);
         assertTrue(Verticals.find(Verticals.DEFAULT_ID).isPresent());
         assertEquals("Can it run Doom?", Verticals.find("doom").orElseThrow().label());
-        assertTrue(Verticals.find("retail").isEmpty());
+        assertTrue(Verticals.find("retail").isPresent());
     }
 
     @Test
@@ -37,8 +36,8 @@ class VerticalsTest {
             companies.add(v.company());
             headlines.add(v.headline());
         }
-        assertEquals(4, companies.size());
-        assertEquals(4, headlines.size());
+        assertEquals(5, companies.size());
+        assertEquals(5, headlines.size());
     }
 
     @Test
@@ -49,8 +48,8 @@ class VerticalsTest {
             accents.add(v.palette().accent());
             backgrounds.add(v.palette().background());
         }
-        assertEquals(4, accents.size());
-        assertEquals(4, backgrounds.size());
+        assertEquals(5, accents.size());
+        assertEquals(5, backgrounds.size());
     }
 
     @Test

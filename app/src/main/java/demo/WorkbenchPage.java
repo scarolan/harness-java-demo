@@ -23,6 +23,7 @@ public class WorkbenchPage {
             .replace("{{EMOJI}}", initial.emoji())
             .replace("{{ART}}", initial.art())
             .replace("{{STATS}}", chips(initial.stats()))
+            .replace("{{FEED}}", listItems(initial.operationalFeed()))
             .replace("{{DOOM_URL}}", escape(Doom.url()))
             .replace("{{VERTICALS_JSON}}", verticalsJson());
     }
@@ -153,6 +154,10 @@ public class WorkbenchPage {
     <section class="panel" aria-labelledby="focus-title">
       <h2 id="focus-title"><span aria-hidden="true">&#128241;</span> Apps in scope</h2>
       <ul id="v-focus" class="list">{{FOCUS}}</ul>
+    </section>
+    <section id="v-feed-panel" class="panel" aria-labelledby="feed-title" hidden>
+      <h2 id="feed-title"><span aria-hidden="true">&#128203;</span> Operational feed <span class="panel-sub">sample activity</span></h2>
+      <ul id="v-feed" class="list">{{FEED}}</ul>
     </section>
     <section class="panel wide" aria-labelledby="passport-title">
       <h2 id="passport-title"><span aria-hidden="true">&#128211;</span> Release passport</h2>

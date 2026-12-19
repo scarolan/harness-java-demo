@@ -31,6 +31,18 @@ pipeline:
                         image: maven:3.9-eclipse-temurin-25
                         command: hcli htx -- mvn -B -f app/pom.xml package
                   - step:
+                      identifier: upload_coverage
+                      type: Run
+                      spec:
+                        shell: Sh
+                        command: |-
+                          if [ -f app/target/site/jacoco/jacoco.xml ]; then
+                            echo "Uploading JaCoCo coverage report: app/target/site/jacoco/jacoco.xml"
+                            hcli cov upload --file=app/target/site/jacoco/jacoco.xml
+                          else
+                            echo "No JaCoCo coverage report found at app/target/site/jacoco/jacoco.xml; skipping coverage upload."
+                          fi
+                  - step:
                       identifier: build_push
                       type: BuildAndPushDockerRegistry
                       spec:

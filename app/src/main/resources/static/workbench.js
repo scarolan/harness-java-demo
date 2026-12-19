@@ -96,6 +96,8 @@
     setText('v-summary', v.summary);
     fillList('v-checks', v.release_checks);
     fillList('v-focus', v.focus_areas);
+    fillList('v-feed', v.operational_feed);
+    document.getElementById('v-feed-panel').hidden = v.operational_feed.length === 0;
     setText('v-emoji', v.emoji);
     document.getElementById('v-art').setAttribute('d', v.art);
     fillChips(v.stats);

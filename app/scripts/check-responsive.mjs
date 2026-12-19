@@ -7,7 +7,7 @@ import { chromium } from 'playwright-core';
 
 const base = process.argv[2] || 'http://localhost:8080';
 const widths = [320, 390, 768, 1280];
-const skins = ['financial', 'health', 'manufacturing', 'doom'];
+const skins = ['financial', 'health', 'manufacturing', 'doom', 'retail'];
 const failures = [];
 
 const browser = await chromium.launch();
@@ -32,6 +32,10 @@ try {
           overflowing,
           rings: document.querySelector('.canary-rings').getAttribute('data-state'),
           unsigned: document.getElementById('passport-body').textContent.includes('unsigned'),
+          company: document.getElementById('v-company').textContent,
+          metrics: Array.from(document.querySelectorAll('#v-stats li'), el => el.textContent),
+          feedVisible: !document.getElementById('v-feed-panel').hidden,
+          feedItems: document.querySelectorAll('#v-feed li').length,
           doomVisible: !document.getElementById('doom-console').hidden,
           industryVisible: !document.getElementById('vertical-hero').hidden
             && !document.getElementById('vertical-panels').hidden,
@@ -54,12 +58,20 @@ try {
         }
         return r;
       });
+      const retailContentOk = skin !== 'retail' || width !== 390 || (
+        r.company === 'Northstar Retail Group'
+        && r.metrics.length === 3
+        && r.metrics.some(metric => metric.includes('Same-day fulfillment'))
+        && r.metrics.some(metric => metric.includes('Inventory accuracy'))
+        && r.metrics.some(metric => metric.includes('Returns'))
+        && r.feedVisible && r.feedItems === 3
+      );
       const doomOk = skin === 'doom'
         ? r.doomVisible && !r.industryVisible && r.doomSrc === 'http://localhost:30666'
           && r.doomTitle === 'DOOM interactive game demo' && r.doomLink === 'http://localhost:30666' && r.doomStates
         : !r.doomVisible && r.industryVisible;
       const ok = r.scrollW <= width && r.bodyScroll <= width && r.overflowing.length === 0
-        && r.rings === 'stable' && r.unsigned && doomOk;
+        && r.rings === 'stable' && r.unsigned && doomOk && retailContentOk;
       if (!ok) { failures.push({ width, skin, ...r }); }
       console.log(`${ok ? 'PASS' : 'FAIL'} ${width}px ${skin} scrollW=${r.scrollW} overflow=[${r.overflowing.join('; ')}]`);
     }
@@ -72,4 +84,4 @@ if (failures.length) {
   console.error(`${failures.length} viewport check(s) failed`);
   process.exit(1);
 }
-console.log('All viewport checks passed: four skins, DOOM iframe states, no horizontal overflow at 320/390/768/1280px.');
+console.log('All viewport checks passed: five skins, DOOM iframe states, no horizontal overflow at 320/390/768/1280px.');
