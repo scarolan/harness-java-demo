@@ -400,14 +400,75 @@ pipeline:
                   - step:
                       name: Canary
                       identifier: canary
-                      type: K8sCanaryDeploy
-                      timeout: 10m
+                      type: ShellScript
+                      timeout: 5m
                       spec:
-                        instanceSelection:
-                          type: Count
+                        shell: Bash
+                        onDelegate: true
+                        delegateSelectors:
+                          - se-delegate
+                        source:
+                          type: Inline
                           spec:
-                            count: 1
-                        skipDryRun: false
+                            script: |
+                              set -euo pipefail
+                              NS=java-demo-dev
+                              DIGEST="<+pipeline.stages.build_and_test.spec.execution.steps.build_push.artifact_build_push.stepArtifacts.publishedImageArtifacts[0].digest>"
+                              cat <<EOF | kubectl apply -f -
+                              apiVersion: apps/v1
+                              kind: Deployment
+                              metadata:
+                                name: demo-app-canary
+                                labels:
+                                  app: demo-app
+                                  harness.io/track: canary
+                              spec:
+                                replicas: 1
+                                selector:
+                                  matchLabels:
+                                    app: demo-app
+                                    harness.io/track: canary
+                                template:
+                                  metadata:
+                                    labels:
+                                      app: demo-app
+                                      harness.io/track: canary
+                                    annotations:
+                                      prometheus.io/scrape: "true"
+                                      prometheus.io/path: "/metrics"
+                                      prometheus.io/port: "8080"
+                                  spec:
+                                    imagePullSecrets:
+                                      - name: demo-app-dockercfg
+                                    containers:
+                                      - name: demo-app
+                                        image: "scdemo.harness.io/oci/docker/harness-java-demo@$DIGEST"
+                                        ports:
+                                          - containerPort: 8080
+                                        env:
+                                          - name: APP_VERSION
+                                            value: "build-<+pipeline.sequenceId>"
+                                          - name: PORT
+                                            value: "8080"
+                                          - name: DOOM_URL
+                                            value: "http://localhost:30666"
+                                        readinessProbe:
+                                          httpGet:
+                                            path: /health
+                                            port: 8080
+                                          initialDelaySeconds: 3
+                                          periodSeconds: 5
+                                        volumeMounts:
+                                          - name: canary-status
+                                            mountPath: /etc/demo/canary
+                                            readOnly: true
+                                    volumes:
+                                      - name: canary-status
+                                        configMap:
+                                          name: demo-app-canary
+                                          optional: true
+                              EOF
+                              kubectl -n "$NS" rollout status deployment/demo-app-canary --timeout=180s
                   - step:
                       name: Check the canary
                       identifier: check_canary
@@ -503,9 +564,19 @@ pipeline:
                   - step:
                       name: Remove canary
                       identifier: canary_delete
-                      type: K8sCanaryDelete
-                      timeout: 10m
-                      spec: {}
+                      type: ShellScript
+                      timeout: 3m
+                      spec:
+                        shell: Bash
+                        onDelegate: true
+                        delegateSelectors:
+                          - se-delegate
+                        source:
+                          type: Inline
+                          spec:
+                            script: |
+                              set -euo pipefail
+                              kubectl -n java-demo-dev delete deployment demo-app-canary --ignore-not-found
                   - step:
                       name: Roll out
                       identifier: rolling_deploy
@@ -604,9 +675,19 @@ pipeline:
                   - step:
                       name: Remove canary
                       identifier: rollback_canary_delete
-                      type: K8sCanaryDelete
-                      timeout: 10m
-                      spec: {}
+                      type: ShellScript
+                      timeout: 3m
+                      spec:
+                        shell: Bash
+                        onDelegate: true
+                        delegateSelectors:
+                          - se-delegate
+                        source:
+                          type: Inline
+                          spec:
+                            script: |
+                              set -euo pipefail
+                              kubectl -n java-demo-dev delete deployment demo-app-canary --ignore-not-found
                   - step:
                       name: Roll back
                       identifier: rolling_rollback
