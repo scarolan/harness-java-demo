@@ -28,6 +28,18 @@ class DoomHelmTest {
     }
 
     @Test
+    void mapsServicePort80ToNginxContainerPort8080() {
+        String values = chartFile("values.yaml");
+        String doomValues = values.substring(values.indexOf("\ndoom:"));
+        String deployment = chartFile("templates/doom-deployment.yaml");
+        String service = chartFile("templates/doom-service.yaml");
+        assertTrue(doomValues.contains("port: 80\n    targetPort: 8080"));
+        assertTrue(deployment.contains("containerPort: {{ .Values.doom.service.targetPort }}"));
+        assertTrue(service.contains("port: {{ .Values.doom.service.port }}"));
+        assertTrue(service.contains("targetPort: {{ .Values.doom.service.targetPort }}"));
+    }
+
+    @Test
     void deploysCompanionDoomImageAndEnvironmentSafeClusterIpService() {
         String values = chartFile("values.yaml");
         String doomValues = values.substring(values.indexOf("\ndoom:"));
