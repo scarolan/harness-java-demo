@@ -444,42 +444,41 @@ pipeline:
                                 --from-literal=message="HTTP checks passed; Prometheus and AI Verify running" \
                                 --dry-run=client -o yaml | kubectl apply -f -
                   - parallel:
-                      steps:
-                        - step:
-                            name: Verify canary with AI
-                            identifier: verify_canary_metrics
-                            type: Verify
-                            timeout: 8m
+                      - step:
+                          name: Verify canary with AI
+                          identifier: verify_canary_metrics
+                          type: Verify
+                          timeout: 8m
+                          spec:
+                            type: Canary
+                            monitoredServiceRef: java_demo_dev
                             spec:
-                              type: Canary
-                              monitoredServiceRef: java_demo_dev
+                              sensitivity: High
+                              duration: 3m
+                              deploymentTag: <+artifact.tag>
+                      - step:
+                          name: Check Prometheus metrics
+                          identifier: check_prometheus
+                          type: ShellScript
+                          timeout: 5m
+                          spec:
+                            shell: Bash
+                            onDelegate: true
+                            delegateSelectors:
+                              - se-delegate
+                            source:
+                              type: Inline
                               spec:
-                                sensitivity: High
-                                duration: 3m
-                                deploymentTag: <+artifact.tag>
-                        - step:
-                            name: Check Prometheus metrics
-                            identifier: check_prometheus
-                            type: ShellScript
-                            timeout: 5m
-                            spec:
-                              shell: Bash
-                              onDelegate: true
-                              delegateSelectors:
-                                - se-delegate
-                              source:
-                                type: Inline
-                                spec:
-                                  script: |
-                                    set -euo pipefail
-                                    PROM=http://prometheus-server.prometheus.svc.cluster.local
-                                    UP=$(curl -sfG "$PROM/api/v1/query" --data-urlencode 'query=min(java_demo_up{namespace="java-demo-dev"})')
-                                    echo "$UP"
-                                    echo "$UP" | grep -Eq '"value":\[[^]]+,"1(\.0+)?"\]'
-                                    ERR=$(curl -sfG "$PROM/api/v1/query" --data-urlencode 'query=sum(rate(java_demo_http_request_errors_total{namespace="java-demo-dev"}[1m]))')
-                                    echo "$ERR"
-                                    echo "$ERR" | grep -Eq '"value":\[[^]]+,"0(\.0+)?"\]'
-                                    echo "PASS: canary is up and its request error rate is zero"
+                                script: |
+                                  set -euo pipefail
+                                  PROM=http://prometheus-server.prometheus.svc.cluster.local
+                                  UP=$(curl -sfG "$PROM/api/v1/query" --data-urlencode 'query=min(java_demo_up{namespace="java-demo-dev"})')
+                                  echo "$UP"
+                                  echo "$UP" | grep -Eq '"value":\[[^]]+,"1(\.0+)?"\]'
+                                  ERR=$(curl -sfG "$PROM/api/v1/query" --data-urlencode 'query=sum(rate(java_demo_http_request_errors_total{namespace="java-demo-dev"}[1m]))')
+                                  echo "$ERR"
+                                  echo "$ERR" | grep -Eq '"value":\[[^]]+,"0(\.0+)?"\]'
+                                  echo "PASS: canary is up and its request error rate is zero"
                   - step:
                       name: Mark canary verified
                       identifier: mark_canary_verified
