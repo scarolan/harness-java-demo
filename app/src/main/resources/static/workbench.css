@@ -1,4 +1,5 @@
 * { margin: 0; padding: 0; box-sizing: border-box; }
+[hidden] { display: none !important; }
 html { color-scheme: light dark; overflow-x: hidden; }
 body {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -161,6 +162,108 @@ main:focus { outline: none; }
   background: var(--accent); color: var(--on-accent);
 }
 
+body[data-skin="doom"] {
+  --ember: #ff6a1a;
+  color-scheme: dark;
+  background:
+    radial-gradient(ellipse at 50% 0%, #43130d 0%, transparent 42%),
+    repeating-linear-gradient(105deg, transparent 0 22px, #ffffff03 23px 24px),
+    #050505;
+}
+[data-skin="doom"] .topbar {
+  background: linear-gradient(180deg, #25282a, #0b0c0d);
+  border-bottom: 3px solid var(--accent);
+  box-shadow: 0 5px 24px #000, 0 2px 18px #ff3b3026;
+}
+[data-skin="doom"] main { max-width: 1280px; }
+[data-skin="doom"] .home-link,
+[data-skin="doom"] .skins label { color: #f5f2ed; text-transform: uppercase; letter-spacing: 0.08em; }
+[data-skin="doom"] #skin-select { border-radius: 0; border-color: var(--accent); }
+.doom-console { min-width: 0; filter: drop-shadow(0 18px 28px #000); }
+.doom-marquee {
+  position: relative; isolation: isolate; overflow: hidden;
+  padding: clamp(2rem, 5vw, 4rem) clamp(1.25rem, 5vw, 4rem);
+  background:
+    linear-gradient(115deg, transparent 0 48%, #ffffff09 49% 50%, transparent 51%),
+    repeating-linear-gradient(0deg, #202326 0 2px, #141618 2px 5px, #090a0b 5px 7px);
+  border: 2px solid #4b4f52; border-bottom: 5px solid var(--accent);
+  clip-path: polygon(0 0, calc(100% - 42px) 0, 100% 42px, 100% 100%, 28px 100%, 0 calc(100% - 28px));
+  box-shadow: inset 0 0 70px #000;
+}
+.doom-marquee::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 115%, #ff3b3059 0%, #ff6a1a1f 28%, transparent 65%);
+  animation: ember-breathe 3.5s ease-in-out infinite alternate;
+}
+.doom-marquee::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px;
+  background: var(--accent); box-shadow: 0 0 12px var(--accent), 0 0 38px var(--ember);
+}
+.doom-kicker {
+  color: #ff8c7f; font-size: clamp(0.75rem, 2vw, 1rem); font-weight: 900;
+  letter-spacing: 0.18em; text-transform: uppercase; overflow-wrap: anywhere;
+}
+.doom-marquee h1 {
+  max-width: 12ch; margin: 0.35rem 0 0.8rem;
+  font-family: Impact, Haettenschweiler, "Arial Black", sans-serif;
+  font-size: clamp(3rem, 10vw, 7.5rem); font-weight: 900; line-height: 0.92;
+  letter-spacing: -0.035em; text-transform: uppercase; overflow-wrap: anywhere;
+  color: #f5f2ed; text-shadow: 4px 4px 0 #8f160f, 0 0 22px #ff3b304d;
+}
+.doom-tagline {
+  max-width: 65ch; color: #d8d0c8; font-size: clamp(1rem, 2vw, 1.25rem);
+  font-weight: 700; letter-spacing: 0.025em;
+}
+.doom-scorch {
+  position: absolute; right: 10%; bottom: -35px; width: 170px; height: 170px;
+  border: 18px solid #ff3b301a; transform: rotate(45deg); pointer-events: none;
+}
+.doom-cabinet {
+  margin: 1.5rem 0 0; padding: clamp(0.75rem, 2vw, 1.5rem);
+  background: linear-gradient(135deg, #33373a 0%, #101112 12%, #1b1d1f 85%, #050505 100%);
+  border: 2px solid #51565a; border-top-color: var(--accent);
+  clip-path: polygon(22px 0, 100% 0, 100% calc(100% - 22px), calc(100% - 22px) 100%, 0 100%, 0 22px);
+  box-shadow: inset 0 0 0 4px #000, inset 0 0 45px #000;
+}
+.doom-screen-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.85rem; }
+.doom-feed { color: #ff8c7f; font-size: 0.85rem; font-weight: 900; letter-spacing: 0.14em; }
+.doom-feed span {
+  display: inline-block; width: 0.65rem; height: 0.65rem; margin-right: 0.35rem;
+  background: var(--accent); box-shadow: 0 0 10px var(--accent); transform: rotate(45deg);
+}
+.doom-open, .doom-retry {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem;
+  min-height: 44px; padding: 0.6rem 1.1rem; border: 1px solid #ff8177; border-radius: 0;
+  background: #b61910; color: #fff; font: inherit; font-weight: 900;
+  letter-spacing: 0.06em; text-decoration: none; text-transform: uppercase; cursor: pointer;
+  box-shadow: 4px 4px 0 #570a05, 0 0 16px #ff3b3026;
+}
+.doom-open:hover, .doom-retry:hover { background: #e1271c; text-decoration: none; }
+.doom-open:focus-visible, .doom-retry:focus-visible { outline-color: #fff; box-shadow: inset 0 0 0 2px #fff, 0 0 20px var(--accent); }
+.doom-screen {
+  position: relative; width: 100%; min-height: 360px; aspect-ratio: 16 / 9; overflow: hidden;
+  background: #000; border: 3px solid #050505; outline: 1px solid #6f251f;
+  box-shadow: 0 0 28px #ff3b3026, inset 0 0 30px #000;
+}
+.doom-frame { display: block; width: 100%; height: 100%; min-height: 360px; border: 0; background: #000; }
+.doom-loading, .doom-error {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 0.75rem; padding: 1.5rem; overflow-y: auto; text-align: center;
+  background: radial-gradient(ellipse at center, #2d100c, #050505 70%); color: #f5f2ed;
+}
+.doom-loading p, .doom-error p:first-child {
+  font-family: Impact, Haettenschweiler, "Arial Black", sans-serif;
+  font-size: clamp(1.5rem, 4vw, 2.5rem); letter-spacing: 0.04em; text-transform: uppercase;
+}
+.doom-loading > span:last-child, .doom-error p + p { max-width: 52ch; color: #d8d0c8; }
+.doom-loader {
+  width: 52px; height: 52px; border: 5px solid #4d1712; border-top-color: var(--accent);
+  transform: rotate(45deg); animation: doom-spin 1s linear infinite; box-shadow: 0 0 20px #ff3b3033;
+}
+.doom-help { margin-top: 0.85rem; color: #d8d0c8; font-size: 0.9rem; text-align: center; }
+@keyframes doom-spin { to { transform: rotate(405deg); } }
+@keyframes ember-breathe { from { opacity: 0.55; } to { opacity: 1; } }
+
 .footer { text-align: center; padding: 1.5rem; color: var(--muted); font-size: 0.85rem; }
 
 @media (max-width: 600px) {
@@ -181,9 +284,18 @@ main:focus { outline: none; }
   .hero-emoji { font-size: 2.75rem; }
   .hero-mark { width: 48px; height: 54px; }
   .canary-rings { width: 136px; height: 136px; }
+  [data-skin="doom"] main { padding: 1rem; }
+  .doom-marquee { padding: 2rem 1.25rem; clip-path: polygon(0 0, calc(100% - 24px) 0, 100% 24px, 100% 100%, 18px 100%, 0 calc(100% - 18px)); }
+  .doom-marquee h1 { font-size: clamp(2.7rem, 15vw, 4.5rem); }
+  .doom-screen-bar { align-items: stretch; flex-direction: column; }
+  .doom-open { width: 100%; }
+  .doom-screen, .doom-frame { min-height: 260px; }
+  .doom-screen { aspect-ratio: 4 / 3; }
+  .doom-cabinet { clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px); }
 }
 @media (prefers-reduced-motion: reduce) {
   body { transition: none; }
   .canary-rings .ring-pulse { animation: none; opacity: 0.35; }
   .canary-rings .ring-sweep { animation: none; }
+  .doom-loader, .doom-marquee::before { animation: none; }
 }

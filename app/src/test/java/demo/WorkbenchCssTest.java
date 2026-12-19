@@ -49,6 +49,18 @@ class WorkbenchCssTest {
     }
 
     @Test
+    void doomSkinUsesResponsiveArcadeStyling() {
+        String css = css();
+        assertTrue(css.contains("body[data-skin=\"doom\"]"));
+        assertTrue(css.contains(".doom-marquee h1"));
+        assertTrue(css.contains("clip-path: polygon("));
+        assertTrue(css.contains(".doom-screen {\n  position: relative; width: 100%; min-height: 360px; aspect-ratio: 16 / 9;"));
+        assertTrue(css.contains(".doom-screen, .doom-frame { min-height: 260px; }"));
+        assertTrue(css.contains(".doom-open { width: 100%; }"));
+        assertTrue(css.contains(".doom-loader, .doom-marquee::before { animation: none; }"));
+    }
+
+    @Test
     void narrowViewportRulesArePresent() {
         String css = css();
         assertTrue(css.contains("@media (max-width: 600px)"));

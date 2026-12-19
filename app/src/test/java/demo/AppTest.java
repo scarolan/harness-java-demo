@@ -114,6 +114,9 @@ class AppTest {
         assertTrue(page.headers().firstValue("Content-Type").orElse("").contains("text/html"));
         assertTrue(page.body().contains("Vertical Demo Workbench"));
         assertTrue(page.body().contains("<select id=\"skin-select\""));
+        assertTrue(page.body().contains("Can it run Doom?"));
+        assertTrue(page.body().contains("title=\"DOOM interactive game demo\""));
+        assertTrue(page.body().contains("data-src=\"http://localhost:30666\""));
 
         HttpResponse<String> css = get("/static/workbench.css");
         assertEquals(200, css.statusCode());
@@ -123,6 +126,19 @@ class AppTest {
         assertEquals(200, js.statusCode());
         assertTrue(js.body().contains("/api/release-passport"));
         assertTrue(js.body().contains("/api/canary"));
+        assertTrue(js.body().contains("doomFrame.addEventListener('error'"));
+    }
+
+    @Test
+    void testVerticalsEndpoint() throws Exception {
+        HttpResponse<String> response = get("/api/verticals");
+        assertEquals(200, response.statusCode());
+        assertTrue(response.headers().firstValue("Content-Type").orElse("").contains("application/json"));
+        JsonNode body = new ObjectMapper().readTree(response.body());
+        assertEquals(5, body.size());
+        assertEquals("financial", body.get(0).get("id").asText());
+        assertEquals("doom", body.get(3).get("id").asText());
+        assertTrue(body.get(0).has("release_checks"));
     }
 
     @Test

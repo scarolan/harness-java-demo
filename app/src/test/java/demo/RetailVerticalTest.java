@@ -33,12 +33,12 @@ class RetailVerticalTest {
     }
 
     @Test
-    void retailIsTheFourthVerticalOption() throws Exception {
+    void retailIsTheFifthVerticalOption() throws Exception {
         try (InputStream input = RetailVerticalTest.class.getResourceAsStream("/demo/vertical-options.json")) {
             JsonNode expected = MAPPER.readTree(input);
             List<String> ids = Verticals.all().stream().map(Verticals.Vertical::id).toList();
             assertEquals(expected, MAPPER.valueToTree(ids));
-            assertEquals("retail", expected.get(3).asText());
+            assertEquals("retail", expected.get(4).asText());
         }
     }
 
@@ -62,9 +62,9 @@ class RetailVerticalTest {
             assertTrue(response.headers().firstValue("Content-Type").orElse("")
                 .contains("application/json"));
             JsonNode body = MAPPER.readTree(response.body());
-            assertEquals(4, body.size());
-            assertEquals(expectedRetail(), body.get(3));
-            for (int i = 0; i < 3; i++) {
+            assertEquals(5, body.size());
+            assertEquals(expectedRetail(), body.get(4));
+            for (int i = 0; i < 4; i++) {
                 assertTrue(body.get(i).get("operational_feed").isEmpty(),
                     "Existing skin should not show a retail feed: " + body.get(i).get("id").asText());
             }

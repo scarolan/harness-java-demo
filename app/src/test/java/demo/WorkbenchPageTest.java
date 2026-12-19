@@ -48,13 +48,14 @@ class WorkbenchPageTest {
             Pattern.DOTALL).matcher(html);
         assertTrue(m.find(), "embedded vertical data missing");
         JsonNode data = new ObjectMapper().readTree(m.group(1));
-        assertEquals(4, data.size());
+        assertEquals(5, data.size());
         assertEquals("health", data.get(1).get("id").asText());
         assertTrue(data.get(2).get("release_checks").isArray());
-        assertEquals("retail", data.get(3).get("id").asText());
-        assertEquals("Northstar Retail Group", data.get(3).get("company").asText());
-        assertEquals(3, data.get(3).get("stats").size());
-        assertEquals(3, data.get(3).get("operational_feed").size());
+        assertEquals("doom", data.get(3).get("id").asText());
+        assertEquals("retail", data.get(4).get("id").asText());
+        assertEquals("Northstar Retail Group", data.get(4).get("company").asText());
+        assertEquals(3, data.get(4).get("stats").size());
+        assertEquals(3, data.get(4).get("operational_feed").size());
         assertTrue(data.get(0).get("palette").has("on_accent"));
         assertTrue(data.get(0).has("emoji"));
         assertTrue(data.get(0).has("art"));
@@ -99,13 +100,28 @@ class WorkbenchPageTest {
         var emoji = Verticals.all().stream().map(Verticals.Vertical::emoji).distinct().count();
         var art = Verticals.all().stream().map(Verticals.Vertical::art).distinct().count();
         var gradients = Verticals.all().stream().map(Verticals.Vertical::gradient).distinct().count();
-        assertEquals(4, emoji);
-        assertEquals(4, art);
-        assertEquals(4, gradients);
+        assertEquals(5, emoji);
+        assertEquals(5, art);
+        assertEquals(5, gradients);
         for (Verticals.Vertical v : Verticals.all()) {
             assertEquals(3, v.stats().size());
             assertTrue(v.art().length() > 10);
         }
+    }
+
+    @Test
+    void rendersDoomAsAnAccessibleExternalGameConsole() {
+        assertTrue(html.contains("<section id=\"doom-console\" class=\"doom-console\" aria-labelledby=\"doom-title\" hidden>"));
+        assertTrue(html.contains("<h1 id=\"doom-title\">Can it run Doom?</h1>"));
+        assertTrue(html.contains("title=\"DOOM interactive game demo\""));
+        assertTrue(html.contains("data-src=\"http://localhost:30666\""));
+        assertTrue(html.contains("href=\"http://localhost:30666\" target=\"_blank\" rel=\"noopener noreferrer\""));
+        assertTrue(html.contains("Open DOOM"));
+        assertTrue(html.contains("id=\"doom-loading\" class=\"doom-loading\" role=\"status\" aria-live=\"polite\" hidden"));
+        assertTrue(html.contains("id=\"doom-error\" class=\"doom-error\" role=\"alert\" hidden"));
+        assertTrue(html.contains("id=\"doom-retry\""));
+        assertTrue(html.contains("allowfullscreen"));
+        assertFalse(html.contains("<canvas"), "the workbench must embed DOOM, not recreate it");
     }
 
     @Test
