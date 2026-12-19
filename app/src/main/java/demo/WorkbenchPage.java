@@ -116,8 +116,8 @@ public class WorkbenchPage {
   <section id="doom-console" class="doom-console" aria-labelledby="doom-title" hidden>
     <div class="doom-marquee">
       <p class="doom-kicker">Bonus workbench skin // External live demo</p>
-      <h1 id="doom-title">Can it run Doom?</h1>
-      <p class="doom-tagline">Black steel. Blood red. The real DOOM demo &mdash; no recreation.</p>
+      <h1 id="doom-title">HARNESS RUNS DOOM</h1>
+      <p class="doom-tagline">Knee-Deep in the Dead</p>
       <span class="doom-scorch" aria-hidden="true"></span>
     </div>
     <div class="doom-cabinet">
