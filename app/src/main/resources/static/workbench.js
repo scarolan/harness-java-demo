@@ -28,10 +28,68 @@
     }));
   }
 
+  var doomFrame = document.getElementById('doom-frame');
+  var doomScreen = document.getElementById('doom-screen');
+  var doomLoading = document.getElementById('doom-loading');
+  var doomError = document.getElementById('doom-error');
+  var doomLoaded = false;
+  var doomNavigationFailed = false;
+  var doomAttempt = 0;
+  var doomTimer;
+
+  function showDoomError() {
+    window.clearTimeout(doomTimer);
+    doomLoaded = false;
+    doomLoading.hidden = true;
+    doomError.hidden = false;
+    doomScreen.setAttribute('aria-busy', 'false');
+  }
+
+  function loadDoom() {
+    if (doomLoaded) { return; }
+    var attempt = ++doomAttempt;
+    var doomUrl = doomFrame.getAttribute('data-src');
+    doomNavigationFailed = false;
+    window.clearTimeout(doomTimer);
+    doomError.hidden = true;
+    doomLoading.hidden = false;
+    doomScreen.setAttribute('aria-busy', 'true');
+    doomFrame.src = doomUrl;
+    doomTimer = window.setTimeout(showDoomError, 15000);
+    // A failed iframe navigation can still emit load; fetch detects an unreachable server.
+    fetch(doomUrl, { mode: 'no-cors', cache: 'no-store' }).catch(function () {
+      if (attempt === doomAttempt) {
+        doomNavigationFailed = true;
+        showDoomError();
+      }
+    });
+  }
+
+  doomFrame.addEventListener('load', function () {
+    if (doomNavigationFailed
+        || doomFrame.getAttribute('src') !== doomFrame.getAttribute('data-src')) { return; }
+    window.clearTimeout(doomTimer);
+    doomLoaded = true;
+    doomLoading.hidden = true;
+    doomError.hidden = true;
+    doomScreen.setAttribute('aria-busy', 'false');
+  });
+  doomFrame.addEventListener('error', function () {
+    doomNavigationFailed = true;
+    showDoomError();
+  });
+  document.getElementById('doom-retry').addEventListener('click', loadDoom);
+
   function applySkin(id, announce) {
     var v = byId[id];
     if (!v) { return; }
     document.body.setAttribute('data-skin', v.id);
+    var isDoom = v.id === 'doom';
+    document.getElementById('vertical-hero').hidden = isDoom;
+    document.getElementById('vertical-panels').hidden = isDoom;
+    document.getElementById('doom-console').hidden = !isDoom;
+    document.title = isDoom ? 'Can it run Doom? | Java Demo' : 'Vertical Demo Workbench | Java Demo';
+    if (isDoom) { loadDoom(); }
     setText('v-company', v.company);
     setText('v-tagline', v.tagline);
     setText('v-headline', v.headline);
@@ -42,7 +100,9 @@
     document.getElementById('v-art').setAttribute('d', v.art);
     fillChips(v.stats);
     document.getElementById('skin-select').value = v.id;
-    if (announce) { setText('skin-status', v.label + ' skin applied: ' + v.company); }
+    if (announce) {
+      setText('skin-status', isDoom ? 'Can it run Doom? bonus skin applied' : v.label + ' skin applied: ' + v.company);
+    }
   }
 
   document.getElementById('skin-select').addEventListener('change', function (event) {

@@ -12,10 +12,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class VerticalsTest {
     @Test
-    void offersFinancialHealthAndManufacturing() {
+    void offersThreeIndustrySkinsAndTheDoomBonus() {
         List<String> ids = Verticals.all().stream().map(Verticals.Vertical::id).toList();
-        assertEquals(List.of("financial", "health", "manufacturing"), ids);
+        assertEquals(List.of("financial", "health", "manufacturing", "doom"), ids);
         assertTrue(Verticals.find(Verticals.DEFAULT_ID).isPresent());
+        assertEquals("Can it run Doom?", Verticals.find("doom").orElseThrow().label());
         assertTrue(Verticals.find("retail").isEmpty());
     }
 
@@ -36,8 +37,8 @@ class VerticalsTest {
             companies.add(v.company());
             headlines.add(v.headline());
         }
-        assertEquals(3, companies.size());
-        assertEquals(3, headlines.size());
+        assertEquals(4, companies.size());
+        assertEquals(4, headlines.size());
     }
 
     @Test
@@ -48,8 +49,8 @@ class VerticalsTest {
             accents.add(v.palette().accent());
             backgrounds.add(v.palette().background());
         }
-        assertEquals(3, accents.size());
-        assertEquals(3, backgrounds.size());
+        assertEquals(4, accents.size());
+        assertEquals(4, backgrounds.size());
     }
 
     @Test

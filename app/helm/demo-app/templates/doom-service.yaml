@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: demo-app-doom
+  labels:
+    app: demo-app-doom
+spec:
+  type: {{ .Values.doom.service.type }}
+  ports:
+    - port: {{ .Values.doom.service.port }}
+      targetPort: {{ .Values.doom.service.targetPort }}
+      nodePort: {{ .Values.doom.service.nodePort }}
+      protocol: TCP
+  selector:
+    app: demo-app-doom

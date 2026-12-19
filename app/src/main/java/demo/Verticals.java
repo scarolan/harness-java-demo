@@ -6,7 +6,7 @@ import com.fasterxml.jackson.databind.annotation.JsonNaming;
 import java.util.List;
 import java.util.Optional;
 
-/** Fictional industry skins for the demo workbench. Every company here is invented. */
+/** Fictional industry skins and the bonus arcade skin for the demo workbench. */
 public class Verticals {
     @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
     public record Palette(String background, String surface, String text, String muted,
@@ -76,7 +76,24 @@ public class Verticals {
             "\uD83C\uDFED",
             "M20 4a6 6 0 1 0 0 12 6 6 0 0 0 0-12Zm0 4a2 2 0 1 1 0 4 2 2 0 0 1 0-4ZM20 20l3 3 7-1 2 5-4 3 1 7-6 1-3-4-3 4-6-1 1-7-4-3 2-5 7 1Z",
             List.of("Shift-safe deploys", "Line-side tested", "Operator runbook"),
-            "#4a3a1e")
+            "#4a3a1e"),
+        new Vertical(
+            "doom",
+            "Can it run Doom?",
+            "UAC Arcade",
+            "Fictional combat terminal",
+            "Can it run Doom?",
+            "A full-metal arcade shell for the real DOOM demo, loaded from your local demo service.",
+            List.of(
+                "External DOOM demo reachable",
+                "Keyboard focus available to the game",
+                "Direct launch link available"),
+            List.of("Black steel", "Blood-red accents", "Ember glow"),
+            new Palette("#080808", "#151515", "#f5f2ed", "#c7bdb4", "#ff4438", "#090909"),
+            "\uD83D\uDD25",
+            "M4 4h32v36H4ZM10 10h20v10H10ZM10 26h20M14 32h12",
+            List.of("Real DOOM demo", "NodePort 30666", "Bonus skin"),
+            "#6b120c")
     );
 
     public static List<Vertical> all() {

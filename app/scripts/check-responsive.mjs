@@ -7,7 +7,7 @@ import { chromium } from 'playwright-core';
 
 const base = process.argv[2] || 'http://localhost:8080';
 const widths = [320, 390, 768, 1280];
-const skins = ['financial', 'health', 'manufacturing'];
+const skins = ['financial', 'health', 'manufacturing', 'doom'];
 const failures = [];
 
 const browser = await chromium.launch();
@@ -26,16 +26,40 @@ try {
             overflowing.push(`${el.tagName}.${el.className} right=${Math.round(b.right)}`);
           }
         });
-        return {
+        const r = {
           scrollW: document.documentElement.scrollWidth,
           bodyScroll: document.body.scrollWidth,
           overflowing,
           rings: document.querySelector('.canary-rings').getAttribute('data-state'),
-          unsigned: document.getElementById('passport-body').textContent.includes('unsigned')
+          unsigned: document.getElementById('passport-body').textContent.includes('unsigned'),
+          doomVisible: !document.getElementById('doom-console').hidden,
+          industryVisible: !document.getElementById('vertical-hero').hidden
+            && !document.getElementById('vertical-panels').hidden,
+          doomSrc: document.getElementById('doom-frame').getAttribute('src'),
+          doomTitle: document.getElementById('doom-frame').title,
+          doomLink: document.getElementById('doom-open').getAttribute('href')
         };
+        if (document.body.getAttribute('data-skin') === 'doom') {
+          const frame = document.getElementById('doom-frame');
+          const loading = document.getElementById('doom-loading');
+          const error = document.getElementById('doom-error');
+          const screen = document.getElementById('doom-screen');
+          frame.dispatchEvent(new Event('error'));
+          const errorShown = !error.hidden && loading.hidden && screen.getAttribute('aria-busy') === 'false';
+          document.getElementById('doom-retry').click();
+          const loadingShown = !loading.hidden && error.hidden && screen.getAttribute('aria-busy') === 'true';
+          frame.dispatchEvent(new Event('load'));
+          const loaded = loading.hidden && error.hidden && screen.getAttribute('aria-busy') === 'false';
+          r.doomStates = errorShown && loadingShown && loaded;
+        }
+        return r;
       });
+      const doomOk = skin === 'doom'
+        ? r.doomVisible && !r.industryVisible && r.doomSrc === 'http://localhost:30666'
+          && r.doomTitle === 'DOOM interactive game demo' && r.doomLink === 'http://localhost:30666' && r.doomStates
+        : !r.doomVisible && r.industryVisible;
       const ok = r.scrollW <= width && r.bodyScroll <= width && r.overflowing.length === 0
-        && r.rings === 'stable' && r.unsigned;
+        && r.rings === 'stable' && r.unsigned && doomOk;
       if (!ok) { failures.push({ width, skin, ...r }); }
       console.log(`${ok ? 'PASS' : 'FAIL'} ${width}px ${skin} scrollW=${r.scrollW} overflow=[${r.overflowing.join('; ')}]`);
     }
@@ -48,4 +72,4 @@ if (failures.length) {
   console.error(`${failures.length} viewport check(s) failed`);
   process.exit(1);
 }
-console.log('All viewport checks passed: no horizontal overflow at 320/390/768/1280px.');
+console.log('All viewport checks passed: four skins, DOOM iframe states, no horizontal overflow at 320/390/768/1280px.');
