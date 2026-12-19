@@ -155,6 +155,28 @@ pipeline:
                       spec:
                         registry: docker
                         image: harness-java-demo:build-<+pipeline.sequenceId>
+                    attestation:
+                      type: cosign
+                      spec:
+                        privateKey: org.cosign_private_key
+                        password: org.cosign_password
+                  timeout: 10m
+              - step:
+                  type: provenance
+                  name: SLSA provenance
+                  identifier: slsa_provenance
+                  spec:
+                    source:
+                      type: har
+                      spec:
+                        registry: docker
+                        image: harness-java-demo:build-<+pipeline.sequenceId>
+                        digest: <+pipeline.stages.build_and_test.spec.execution.steps.build_push.artifact_build_push.stepArtifacts.publishedImageArtifacts[0].digest>
+                    attestation:
+                      type: cosign
+                      spec:
+                        private_key: org.cosign_private_key
+                        password: org.cosign_password
                   timeout: 10m
               - step:
                   name: Publish Build Annotation
@@ -235,6 +257,87 @@ pipeline:
                       spec:
                         agentName: ca_security_analyst
     - stage:
+        name: Sign Image
+        identifier: sign_image
+        description: Cosign-signs the pushed image by digest once the AI Security Analyst has reviewed the build
+        type: SecurityTests
+        spec:
+          cloneCodebase: false
+          infrastructure:
+            type: KubernetesDirect
+            spec:
+              connectorRef: org.k8s_local
+              namespace: harness-ci
+              automountServiceAccountToken: true
+              os: Linux
+          execution:
+            steps:
+              - step:
+                  type: SscaArtifactSigning
+                  name: Sign image
+                  identifier: sign_image
+                  spec:
+                    source:
+                      type: har
+                      spec:
+                        registry: docker
+                        image: harness-java-demo@<+pipeline.stages.build_and_test.spec.execution.steps.build_push.artifact_build_push.stepArtifacts.publishedImageArtifacts[0].digest>
+                    signing:
+                      type: cosign
+                      spec:
+                        private_key: org.cosign_private_key
+                        password: org.cosign_password
+                    uploadSignature:
+                      upload: true
+                  timeout: 10m
+    - stage:
+        name: Verify Release for Dev
+        identifier: verify_release_dev
+        description: Refuses the dev deploy unless the built image digest has a valid cosign signature and SLSA provenance
+        type: Custom
+        spec:
+          execution:
+            steps:
+              - stepGroup:
+                  name: Verify Release
+                  identifier: verify_release
+                  stepGroupInfra:
+                    type: KubernetesDirect
+                    spec:
+                      connectorRef: org.k8s_local
+                      namespace: harness-ci
+                  steps:
+                    - step:
+                        type: SscaArtifactVerification
+                        name: Verify signature
+                        identifier: verify_signature
+                        spec:
+                          source:
+                            type: docker
+                            spec:
+                              connector: org.harness_artifact_registry
+                              image: oci/docker/harness-java-demo@<+pipeline.stages.build_and_test.spec.execution.steps.build_push.artifact_build_push.stepArtifacts.publishedImageArtifacts[0].digest>
+                          verifySign:
+                            type: cosign
+                            spec:
+                              public_key: org.cosign_public_key
+                        timeout: 10m
+                    - step:
+                        type: SlsaVerification
+                        name: Verify SLSA provenance
+                        identifier: verify_provenance
+                        spec:
+                          source:
+                            type: Docker
+                            spec:
+                              connector: org.harness_artifact_registry
+                              image_path: oci/docker/harness-java-demo@<+pipeline.stages.build_and_test.spec.execution.steps.build_push.artifact_build_push.stepArtifacts.publishedImageArtifacts[0].digest>
+                          verify_attestation:
+                            type: cosign
+                            spec:
+                              public_key: org.cosign_public_key
+                        timeout: 10m
+    - stage:
         name: Deploy to Dev
         identifier: deploy_to_dev
         template:
@@ -256,6 +359,34 @@ pipeline:
                               type: DockerRegistry
                               spec:
                                 tag: build-<+pipeline.sequenceId>
+                      manifests:
+                        - manifest:
+                            identifier: values_override
+                            type: Values
+                            spec:
+                              store:
+                                type: Inline
+                                spec:
+                                  content: |
+                                    image:
+                                      repository: ${IMAGE_REPO}
+                                      tag: <+artifact.tag>
+                                      digest: "<+pipeline.stages.build_and_test.spec.execution.steps.build_push.artifact_build_push.stepArtifacts.publishedImageArtifacts[0].digest>"
+                                    dockercfg: <+artifacts.primary.imagePullSecret>
+                                    release:
+                                      environment: "<+env.identifier>"
+                                      image: "${IMAGE_REPO}:<+artifact.tag>"
+                                      digest: "<+pipeline.stages.build_and_test.spec.execution.steps.build_push.artifact_build_push.stepArtifacts.publishedImageArtifacts[0].digest>"
+                                      commit: "<+codebase.commitSha>"
+                                      builtBy: "Harness CI, java_demo run #<+pipeline.sequenceId>"
+                                      signatureVerification: "<+pipeline.stages.verify_release_dev.spec.execution.steps.verify_release.steps.verify_signature.status>"
+                                      provenanceVerification: "<+pipeline.stages.verify_release_dev.spec.execution.steps.verify_release.steps.verify_provenance.status>"
+                                      approvedBy: ""
+                                      pipelineRunId: "<+pipeline.sequenceId>"
+                                      pipelineRunUrl: "<+pipeline.executionUrl>"
+                                      sbomName: "<+pipeline.stages.supply_chain.spec.execution.steps.sbom.artifact_sbom.stepArtifacts.publishedSbomArtifacts[0].sbomName>"
+                                      aiVerdict: "<+pipeline.stages.ai_security_analyst.spec.execution.steps.publish_verdict.output.outputVariables.VERDICT>"
+                                      aiFindingsCount: "<+pipeline.stages.ai_security_analyst.spec.execution.steps.publish_verdict.output.outputVariables.FINDINGS_COUNT>"
               environment:
                 environmentRef: ${ENV_REF}
                 infrastructureDefinitions:
@@ -333,6 +464,53 @@ pipeline:
                             - _project_all_users
 
     - stage:
+        name: Verify Release for Prod
+        identifier: verify_release_prod
+        description: Refuses the prod deploy unless the built image digest has a valid cosign signature and SLSA provenance
+        type: Custom
+        spec:
+          execution:
+            steps:
+              - stepGroup:
+                  name: Verify Release
+                  identifier: verify_release
+                  stepGroupInfra:
+                    type: KubernetesDirect
+                    spec:
+                      connectorRef: org.k8s_local
+                      namespace: harness-ci
+                  steps:
+                    - step:
+                        type: SscaArtifactVerification
+                        name: Verify signature
+                        identifier: verify_signature
+                        spec:
+                          source:
+                            type: docker
+                            spec:
+                              connector: org.harness_artifact_registry
+                              image: oci/docker/harness-java-demo@<+pipeline.stages.build_and_test.spec.execution.steps.build_push.artifact_build_push.stepArtifacts.publishedImageArtifacts[0].digest>
+                          verifySign:
+                            type: cosign
+                            spec:
+                              public_key: org.cosign_public_key
+                        timeout: 10m
+                    - step:
+                        type: SlsaVerification
+                        name: Verify SLSA provenance
+                        identifier: verify_provenance
+                        spec:
+                          source:
+                            type: Docker
+                            spec:
+                              connector: org.harness_artifact_registry
+                              image_path: oci/docker/harness-java-demo@<+pipeline.stages.build_and_test.spec.execution.steps.build_push.artifact_build_push.stepArtifacts.publishedImageArtifacts[0].digest>
+                          verify_attestation:
+                            type: cosign
+                            spec:
+                              public_key: org.cosign_public_key
+                        timeout: 10m
+    - stage:
         name: Deploy to Prod
         identifier: deploy_to_prod
         template:
@@ -354,6 +532,34 @@ pipeline:
                               type: DockerRegistry
                               spec:
                                 tag: build-<+pipeline.sequenceId>
+                      manifests:
+                        - manifest:
+                            identifier: values_override
+                            type: Values
+                            spec:
+                              store:
+                                type: Inline
+                                spec:
+                                  content: |
+                                    image:
+                                      repository: ${IMAGE_REPO}
+                                      tag: <+artifact.tag>
+                                      digest: "<+pipeline.stages.build_and_test.spec.execution.steps.build_push.artifact_build_push.stepArtifacts.publishedImageArtifacts[0].digest>"
+                                    dockercfg: <+artifacts.primary.imagePullSecret>
+                                    release:
+                                      environment: "<+env.identifier>"
+                                      image: "${IMAGE_REPO}:<+artifact.tag>"
+                                      digest: "<+pipeline.stages.build_and_test.spec.execution.steps.build_push.artifact_build_push.stepArtifacts.publishedImageArtifacts[0].digest>"
+                                      commit: "<+codebase.commitSha>"
+                                      builtBy: "Harness CI, java_demo run #<+pipeline.sequenceId>"
+                                      signatureVerification: "<+pipeline.stages.verify_release_prod.spec.execution.steps.verify_release.steps.verify_signature.status>"
+                                      provenanceVerification: "<+pipeline.stages.verify_release_prod.spec.execution.steps.verify_release.steps.verify_provenance.status>"
+                                      approvedBy: "<+pipeline.stages.approve_prod.spec.execution.steps.approval.output.approvalActivities[0].user.name> (<+pipeline.stages.approve_prod.spec.execution.steps.approval.output.approvalActivities[0].user.email>)"
+                                      pipelineRunId: "<+pipeline.sequenceId>"
+                                      pipelineRunUrl: "<+pipeline.executionUrl>"
+                                      sbomName: "<+pipeline.stages.supply_chain.spec.execution.steps.sbom.artifact_sbom.stepArtifacts.publishedSbomArtifacts[0].sbomName>"
+                                      aiVerdict: "<+pipeline.stages.ai_security_analyst.spec.execution.steps.publish_verdict.output.outputVariables.VERDICT>"
+                                      aiFindingsCount: "<+pipeline.stages.ai_security_analyst.spec.execution.steps.publish_verdict.output.outputVariables.FINDINGS_COUNT>"
               environment:
                 environmentRef: prod
                 infrastructureDefinitions:
