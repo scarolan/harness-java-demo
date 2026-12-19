@@ -31,7 +31,7 @@ try {
           bodyScroll: document.body.scrollWidth,
           overflowing,
           rings: document.querySelector('.canary-rings').getAttribute('data-state'),
-          unsigned: document.getElementById('passport-body').textContent.includes('unsigned'),
+          notReported: document.getElementById('passport-body').textContent.includes('not_reported'),
           company: document.getElementById('v-company').textContent,
           metrics: Array.from(document.querySelectorAll('#v-stats li'), el => el.textContent),
           feedVisible: !document.getElementById('v-feed-panel').hidden,
@@ -80,7 +80,7 @@ try {
         ? r.doomTitleLines === 1 && r.doomTitleWhiteSpace === 'nowrap' && r.doomTitleFontSize >= 44
         : width <= 600 ? r.doomTitleLines > 1 && r.doomTitleWhiteSpace === 'normal' && r.doomTitleFontSize >= 43 : true);
       const ok = r.scrollW <= width && r.bodyScroll <= width && r.overflowing.length === 0
-        && r.rings === 'stable' && r.unsigned && doomOk && doomTitleOk && retailContentOk;
+        && r.rings === 'stable' && r.notReported && doomOk && doomTitleOk && retailContentOk;
       if (!ok) { failures.push({ width, skin, ...r }); }
       console.log(`${ok ? 'PASS' : 'FAIL'} ${width}px ${skin} scrollW=${r.scrollW} overflow=[${r.overflowing.join('; ')}]`);
     }
