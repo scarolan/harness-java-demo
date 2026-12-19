@@ -44,13 +44,15 @@ class AppProcessTest {
 
     @Test
     void mainStartsTheHttpApplication() throws Exception {
-        Process process = javaProcess("demo.App").start();
+        ProcessBuilder builder = javaProcess("demo.App");
+        builder.environment().put("PORT", "0");
+        Process process = builder.start();
         try {
             String log = awaitLog(process, "Listening on http://localhost:");
             Matcher port = Pattern.compile("Listening on http://localhost:(\\d+)/").matcher(log);
             assertTrue(port.find(), () -> "No listening port in app log: " + log);
             HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create("http://localhost:" + port.group(1) + "/health"))
+                .uri(URI.create("http://127.0.0.1:" + port.group(1) + "/health"))
                 .timeout(Duration.ofSeconds(5))
                 .GET()
                 .build();
