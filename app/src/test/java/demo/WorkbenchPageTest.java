@@ -112,7 +112,10 @@ class WorkbenchPageTest {
     @Test
     void rendersDoomAsAnAccessibleExternalGameConsole() {
         assertTrue(html.contains("<section id=\"doom-console\" class=\"doom-console\" aria-labelledby=\"doom-title\" hidden>"));
-        assertTrue(html.contains("<h1 id=\"doom-title\">Can it run Doom?</h1>"));
+        assertTrue(html.contains("<option value=\"doom\">Can it run Doom?</option>"));
+        assertTrue(html.contains("<h1 id=\"doom-title\">HARNESS RUNS DOOM</h1>"));
+        assertTrue(html.contains("<p class=\"doom-tagline\">Knee-Deep in the Dead</p>"));
+        assertFalse(html.contains("Black steel. Blood red. The real DOOM demo"));
         assertTrue(html.contains("title=\"DOOM interactive game demo\""));
         assertTrue(html.contains("data-src=\"http://localhost:30666\""));
         assertTrue(html.contains("href=\"http://localhost:30666\" target=\"_blank\" rel=\"noopener noreferrer\""));
