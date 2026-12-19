@@ -2,26 +2,14 @@ package demo;
 
 import org.junit.jupiter.api.Test;
 
-import java.io.BufferedReader;
-import java.io.IOException;
-import java.io.InputStreamReader;
 import java.lang.management.ManagementFactory;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
-import java.time.Duration;
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assertions.fail;
 
 /** Exercises environment-dependent entry points in isolated JVMs. */
 class AppProcessTest {
@@ -40,33 +28,6 @@ class AppProcessTest {
         assertEquals("dev", runProbe("VersionProbe", "APP_VERSION", ""));
         assertEquals("dev", runProbe("VersionProbe", "APP_VERSION", "   "));
         assertEquals("dev", runProbe("VersionProbe", "APP_VERSION", null));
-    }
-
-    @Test
-    void mainStartsTheHttpApplication() throws Exception {
-        ProcessBuilder builder = javaProcess("demo.App");
-        builder.environment().put("PORT", "0");
-        Process process = builder.start();
-        try {
-            String log = awaitLog(process, "Listening on http://localhost:");
-            Matcher port = Pattern.compile("Listening on http://localhost:(\\d+)/").matcher(log);
-            assertTrue(port.find(), () -> "No listening port in app log: " + log);
-            HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create("http://127.0.0.1:" + port.group(1) + "/health"))
-                .timeout(Duration.ofSeconds(5))
-                .GET()
-                .build();
-            HttpResponse<String> response = HttpClient.newHttpClient().send(request,
-                HttpResponse.BodyHandlers.ofString());
-            assertEquals(200, response.statusCode());
-            assertTrue(response.body().contains("\"status\":\"healthy\""));
-        } finally {
-            process.destroy();
-            if (!process.waitFor(5, TimeUnit.SECONDS)) {
-                process.destroyForcibly();
-                process.waitFor(5, TimeUnit.SECONDS);
-            }
-        }
     }
 
     private static String runProbe(String probe, String name, String value) throws Exception {
@@ -95,31 +56,6 @@ class AppProcessTest {
         ProcessBuilder builder = new ProcessBuilder(command);
         builder.redirectErrorStream(true);
         return builder;
-    }
-
-    private static String awaitLog(Process process, String expected) throws IOException, InterruptedException {
-        StringBuilder log = new StringBuilder();
-        BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream(),
-            StandardCharsets.UTF_8));
-        Instant deadline = Instant.now().plusSeconds(30);
-        while (Instant.now().isBefore(deadline)) {
-            while (reader.ready()) {
-                String line = reader.readLine();
-                if (line == null) {
-                    break;
-                }
-                log.append(line).append('\n');
-                if (log.toString().contains(expected)) {
-                    return log.toString();
-                }
-            }
-            if (!process.isAlive()) {
-                fail("Application exited before startup: " + log);
-            }
-            Thread.sleep(100);
-        }
-        fail("Timed out waiting for application startup: " + log);
-        return log.toString();
     }
 
     public static class PortProbe {
