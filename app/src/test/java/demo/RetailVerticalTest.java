@@ -36,7 +36,7 @@ class RetailVerticalTest {
     }
 
     @Test
-    void retailIsFourthSelectorOptionAndDoomIsLast() throws Exception {
+    void retailIsFourthAndDoomIsHiddenByDefault() throws Exception {
         try (InputStream input = RetailVerticalTest.class.getResourceAsStream("/demo/vertical-options.json")) {
             JsonNode expected = MAPPER.readTree(input);
             Matcher options = Pattern.compile("<option value=\"([^\"]+)\"[^>]*>")
@@ -46,8 +46,8 @@ class RetailVerticalTest {
                 ids.add(options.group(1));
             }
             assertEquals(expected, MAPPER.valueToTree(ids));
+            assertEquals(4, expected.size());
             assertEquals("retail", expected.get(3).asText());
-            assertEquals("doom", expected.get(4).asText());
         }
     }
 

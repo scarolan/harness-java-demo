@@ -48,7 +48,7 @@ public class WorkbenchPage {
     }
 
     private static String skinOptions() {
-        return List.of("financial", "health", "manufacturing", "retail", "doom").stream()
+        return List.of("financial", "health", "manufacturing", "retail").stream()
             .map(id -> Verticals.find(id).orElseThrow())
             .map(v -> "<option value=\"" + v.id() + "\""
                 + (v.id().equals(Verticals.DEFAULT_ID) ? " selected" : "") + ">"
@@ -101,7 +101,11 @@ public class WorkbenchPage {
       {{SKIN_OPTIONS}}
     </select>
   </div>
+  <button id="bonus-unlock" class="visually-hidden bonus-unlock" type="button">Unlock bonus demo skin</button>
 </header>
+<div id="bonus-toast" class="bonus-toast" role="status" aria-live="polite" aria-atomic="true" hidden>
+  <span aria-hidden="true">&#10024;</span> Bonus unlocked
+</div>
 <main id="main" tabindex="-1">
   <section id="vertical-hero" class="hero" aria-labelledby="v-headline">
     <div class="hero-art" aria-hidden="true">
