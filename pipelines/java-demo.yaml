@@ -515,9 +515,14 @@ pipeline:
                         skipDryRun: false
                         pruningEnabled: false
                   - step:
+                      name: Smoke Test
                       identifier: smoke_test
                       type: ShellScript
                       spec:
+                        shell: Bash
+                        onDelegate: true
+                        delegateSelectors:
+                          - se-delegate
                         source:
                           type: Inline
                           spec:
