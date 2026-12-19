@@ -10,6 +10,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -29,6 +30,16 @@ class RetailVerticalTest {
         assertEquals(expectedRetail(), MAPPER.valueToTree(retail));
         assertTrue(retail.art().contains("M3 18h25v20H3z"), "storefront outline");
         assertTrue(retail.art().contains("M25 25h4l2 9h7"), "cart outline");
+    }
+
+    @Test
+    void retailIsTheFourthVerticalOption() throws Exception {
+        try (InputStream input = RetailVerticalTest.class.getResourceAsStream("/demo/vertical-options.json")) {
+            JsonNode expected = MAPPER.readTree(input);
+            List<String> ids = Verticals.all().stream().map(Verticals.Vertical::id).toList();
+            assertEquals(expected, MAPPER.valueToTree(ids));
+            assertEquals("retail", expected.get(3).asText());
+        }
     }
 
     @Test
