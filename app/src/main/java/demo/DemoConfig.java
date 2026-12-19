@@ -14,7 +14,11 @@ final class DemoConfig {
     }
 
     static String heroEmoji() {
-        try (InputStream input = DemoConfig.class.getResourceAsStream("/demo.properties")) {
+        return heroEmoji(DemoConfig.class.getResourceAsStream("/demo.properties"));
+    }
+
+    static String heroEmoji(InputStream input) {
+        try (input) {
             if (input == null) {
                 throw new IllegalStateException("demo.properties not found");
             }
