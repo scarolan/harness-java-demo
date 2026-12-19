@@ -115,6 +115,7 @@ class AppTest {
         assertTrue(page.body().contains("Vertical Demo Workbench"));
         assertTrue(page.body().contains("<select id=\"skin-select\""));
         assertTrue(page.body().contains("Can it run Doom?"));
+        assertFalse(page.body().contains("<option value=\"doom\""));
         assertTrue(page.body().contains("title=\"DOOM interactive game demo\""));
         assertTrue(page.body().contains("data-src=\"http://localhost:30666\""));
         assertTrue(page.body().contains("id=\"demo-build-emoji\" aria-hidden=\"true\">🚀</span> Demo build"));

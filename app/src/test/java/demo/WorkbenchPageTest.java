@@ -27,7 +27,7 @@ class WorkbenchPageTest {
         assertTrue(html.contains("<select id=\"skin-select\" name=\"skin\">"));
         assertFalse(html.contains("type=\"radio\""), "skin picker must be a pulldown, not radios");
         assertFalse(html.contains("<fieldset"), "no radio group fieldset remains");
-        for (Verticals.Vertical v : Verticals.all()) {
+        for (Verticals.Vertical v : Verticals.all().stream().filter(v -> !v.id().equals("doom")).toList()) {
             assertTrue(html.contains("<option value=\"" + v.id() + "\""), v.id());
             String optionLabel = v.id().equals("retail") ? "Retail" : v.label();
             assertTrue(html.contains(">" + optionLabel + "</option>"), v.id());
@@ -45,8 +45,7 @@ class WorkbenchPageTest {
             "financial=Financial",
             "health=Health",
             "manufacturing=Manufacturing",
-            "retail=Retail",
-            "doom=Can it run Doom?"), actualOptions);
+            "retail=Retail"), actualOptions);
         assertFalse(html.contains("<option value=\"retail\">Acme Retail</option>"));
     }
 
@@ -146,9 +145,13 @@ class WorkbenchPageTest {
     }
 
     @Test
-    void rendersDoomAsAnAccessibleExternalGameConsole() {
+    void doomConsoleExistsButBonusIsHiddenByDefault() {
         assertTrue(html.contains("<section id=\"doom-console\" class=\"doom-console\" aria-labelledby=\"doom-title\" hidden>"));
-        assertTrue(html.contains("<option value=\"doom\">Can it run Doom?</option>"));
+        assertFalse(html.contains("<option value=\"doom\""), "DOOM is hidden until the bonus unlock");
+        assertTrue(html.contains("id=\"bonus-unlock\" class=\"visually-hidden bonus-unlock\""));
+        assertTrue(html.contains(">Unlock bonus demo skin</button>"));
+        assertTrue(html.contains("id=\"bonus-toast\" class=\"bonus-toast\" role=\"status\" aria-live=\"polite\" aria-atomic=\"true\" hidden"));
+        assertFalse(html.contains("ArrowUp"), "the unlock sequence is not exposed visually");
         assertTrue(html.contains("<h1 id=\"doom-title\">HARNESS RUNS DOOM</h1>"));
         assertTrue(html.contains("<p class=\"doom-tagline\">Knee-Deep in the Dead</p>"));
         assertFalse(html.contains("Black steel. Blood red. The real DOOM demo"));

@@ -9,12 +9,65 @@ const base = process.argv[2] || 'http://localhost:8080';
 const widths = [320, 390, 768, 1024, 1280];
 const skins = ['financial', 'health', 'manufacturing', 'doom', 'retail'];
 const failures = [];
+const unlockedOrder = ['financial', 'health', 'manufacturing', 'retail', 'doom'];
+const konami = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown',
+  'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
+
+async function optionValues(page) {
+  return page.locator('#skin-select option').evaluateAll(options => options.map(option => option.value));
+}
+
+async function unlockWithFallback(page) {
+  await page.locator('#bonus-unlock').focus();
+  await page.keyboard.press('Enter');
+}
+
+async function verifyBonusUnlock(browser) {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await page.goto(`${base}/workbench`, { waitUntil: 'networkidle' });
+  if ((await optionValues(page)).includes('doom')) throw new Error('DOOM is visible by default');
+
+  for (const key of [...konami.slice(0, 9), 'b']) await page.keyboard.press(key);
+  if ((await optionValues(page)).includes('doom')) throw new Error('Wrong sequence unlocked DOOM');
+  for (const key of konami) await page.keyboard.press(key);
+  if (JSON.stringify(await optionValues(page)) !== JSON.stringify(unlockedOrder)) {
+    throw new Error(`Wrong option order after unlock: ${await optionValues(page)}`);
+  }
+  if (await page.locator('#skin-select').inputValue() !== 'doom') throw new Error('Unlock did not select DOOM');
+  if (await page.locator('#doom-console').isHidden()) throw new Error('DOOM console not shown');
+  if (!await page.locator('#bonus-toast').isVisible()) throw new Error('Unlock toast not visible');
+  if (await page.locator('#bonus-toast').getAttribute('role') !== 'status') throw new Error('Toast is not a live status');
+  if (!await page.evaluate(() => sessionStorage.getItem('workbench.doomUnlocked') === 'true')) {
+    throw new Error('Unlock not stored for this browser session');
+  }
+  console.log('PASS hidden default, wrong-code reset, Konami unlock, last-option order, selection and accessible toast');
+
+  await page.reload({ waitUntil: 'networkidle' });
+  if (JSON.stringify(await optionValues(page)) !== JSON.stringify(unlockedOrder)) {
+    throw new Error('Unlock did not survive same-session reload');
+  }
+  await page.close();
+
+  const freshContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const freshPage = await freshContext.newPage();
+  await freshPage.goto(`${base}/workbench`, { waitUntil: 'networkidle' });
+  if ((await optionValues(freshPage)).includes('doom')) throw new Error('Fresh browser session exposes DOOM');
+  await unlockWithFallback(freshPage);
+  if (JSON.stringify(await optionValues(freshPage)) !== JSON.stringify(unlockedOrder)
+      || await freshPage.locator('#skin-select').inputValue() !== 'doom') {
+    throw new Error('Accessible fallback did not unlock and select DOOM last');
+  }
+  await freshContext.close();
+  console.log('PASS same-session persistence, fresh-session hiding and screen-reader keyboard fallback');
+}
 
 const browser = await chromium.launch();
 try {
   for (const width of widths) {
     const page = await browser.newPage({ viewport: { width, height: 844 } });
     await page.goto(`${base}/workbench`, { waitUntil: 'networkidle' });
+    if ((await optionValues(page)).includes('doom')) throw new Error('DOOM is visible by default');
+    await unlockWithFallback(page);
     for (const skin of skins) {
       await page.selectOption('#skin-select', skin);
       const r = await page.evaluate(() => {
@@ -91,6 +144,7 @@ try {
     }
     await page.close();
   }
+  await verifyBonusUnlock(browser);
 } finally {
   await browser.close();
 }
@@ -98,4 +152,4 @@ if (failures.length) {
   console.error(`${failures.length} viewport check(s) failed`);
   process.exit(1);
 }
-console.log('All viewport checks passed: five skins, three timed sample-feed entries per industry, DOOM iframe states, responsive titles, no horizontal overflow.');
+console.log('All viewport and bonus-unlock checks passed: hidden default, Konami/fallback unlock, session-only persistence, five skins and no overflow.');

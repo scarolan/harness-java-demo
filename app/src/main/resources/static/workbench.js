@@ -7,6 +7,35 @@
 
   function setText(id, value) { document.getElementById(id).textContent = value; }
 
+  var bonusUnlocked = false;
+  var bonusToastTimer;
+  try {
+    bonusUnlocked = window.sessionStorage.getItem('workbench.doomUnlocked') === 'true';
+  } catch (ignored) {}
+
+  function revealBonusOption() {
+    var select = document.getElementById('skin-select');
+    if (select.querySelector('option[value="doom"]')) { return; }
+    var option = document.createElement('option');
+    option.value = 'doom';
+    option.textContent = byId.doom.label;
+    select.appendChild(option);
+  }
+
+  function unlockBonus() {
+    bonusUnlocked = true;
+    try { window.sessionStorage.setItem('workbench.doomUnlocked', 'true'); } catch (ignored) {}
+    revealBonusOption();
+    applySkin('doom', true);
+    history.replaceState(null, '', '#doom');
+    var toast = document.getElementById('bonus-toast');
+    toast.hidden = false;
+    window.clearTimeout(bonusToastTimer);
+    bonusToastTimer = window.setTimeout(function () { toast.hidden = true; }, 3200);
+  }
+
+  document.getElementById('bonus-unlock').addEventListener('click', unlockBonus);
+
   function fillList(id, items) {
     var list = document.getElementById(id);
     list.replaceChildren.apply(list, items.map(function (item) {
@@ -82,7 +111,7 @@
 
   function applySkin(id, announce) {
     var v = byId[id];
-    if (!v) { return; }
+    if (!v || (id === 'doom' && !bonusUnlocked)) { return; }
     document.body.setAttribute('data-skin', v.id);
     var isDoom = v.id === 'doom';
     document.getElementById('vertical-hero').hidden = isDoom;
@@ -111,8 +140,24 @@
     history.replaceState(null, '', '#' + event.target.value);
   });
 
+  var konami = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown',
+    'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
+  var konamiPosition = 0;
+  document.addEventListener('keydown', function (event) {
+    if (event.ctrlKey || event.metaKey || event.altKey) { return; }
+    var target = event.target;
+    if (target && (target.isContentEditable || /^(INPUT|TEXTAREA)$/.test(target.tagName))) { return; }
+    var key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+    konamiPosition = key === konami[konamiPosition] ? konamiPosition + 1 : (key === konami[0] ? 1 : 0);
+    if (konamiPosition === konami.length) {
+      konamiPosition = 0;
+      unlockBonus();
+    }
+  });
+
   function skinFromHash() { return location.hash.replace(/^#/, ''); }
   window.addEventListener('hashchange', function () { applySkin(skinFromHash(), true); });
+  if (bonusUnlocked) { revealBonusOption(); }
   applySkin(skinFromHash(), false);
 
   function facts(rows) {

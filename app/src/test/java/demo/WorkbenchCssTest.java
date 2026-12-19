@@ -75,7 +75,7 @@ class WorkbenchCssTest {
         assertTrue(css.contains(".doom-screen {\n  position: relative; width: 100%; min-height: 360px; aspect-ratio: 16 / 9;"));
         assertTrue(css.contains(".doom-screen, .doom-frame { min-height: 260px; }"));
         assertTrue(css.contains(".doom-open { width: 100%; }"));
-        assertTrue(css.contains(".doom-loader, .doom-marquee::before { animation: none; }"));
+        assertTrue(css.contains(".doom-loader, .doom-marquee::before, .bonus-toast:not([hidden]) { animation: none; }"));
         assertFalse(css.contains(".doom-scorch"));
     }
 
@@ -87,6 +87,15 @@ class WorkbenchCssTest {
             + "    white-space: nowrap;\n  }\n}"));
         assertTrue(css.contains(".doom-marquee h1 { font-size: clamp(2.7rem, 15vw, 4.5rem); }"));
         assertTrue(css.contains("text-transform: uppercase; overflow-wrap: anywhere;"));
+    }
+
+    @Test
+    void bonusUnlockHasFocusFallbackAndReducedMotion() {
+        String css = css();
+        assertTrue(css.contains(".bonus-unlock:focus"));
+        assertTrue(css.contains(".bonus-toast:not([hidden]) { animation: bonus-pop 0.25s ease-out; }"));
+        assertTrue(css.contains(".bonus-toast { left: 1rem; right: 1rem; text-align: center; }"));
+        assertTrue(css.contains(".doom-loader, .doom-marquee::before, .bonus-toast:not([hidden]) { animation: none; }"));
     }
 
     @Test
