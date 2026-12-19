@@ -75,6 +75,11 @@ main:focus { outline: none; }
   background: var(--glow); border: 1px solid var(--muted);
 }
 .hero-emoji { font-size: 4rem; line-height: 1.1; }
+.demo-hero-emoji {
+  display: inline-block; max-width: 100%; padding: 0.2rem 0.5rem;
+  font-size: 2rem; line-height: 1.2; overflow-wrap: anywhere;
+  background: var(--surface); border: 1px solid var(--accent); border-radius: 999px;
+}
 .hero-mark { width: 76px; height: 84px; color: var(--accent); }
 .hero-copy { min-width: 0; flex: 1 1 240px; }
 .eyebrow, .hero h1, .summary, .note { overflow-wrap: anywhere; }
@@ -282,6 +287,7 @@ body[data-skin="doom"] {
   .canary-copy { flex-basis: 100%; }
   .hero-art { flex-direction: row; width: 100%; padding: 0.6rem 1rem; gap: 1rem; justify-content: center; }
   .hero-emoji { font-size: 2.75rem; }
+  .demo-hero-emoji { font-size: 1.75rem; }
   .hero-mark { width: 48px; height: 54px; }
   .canary-rings { width: 136px; height: 136px; }
   [data-skin="doom"] main { padding: 1rem; }

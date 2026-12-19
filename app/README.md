@@ -49,6 +49,7 @@ helm upgrade --install demo-app helm/demo-app -n demo --create-namespace
 
 ## Customization
 
+- Change `demo.heroEmoji` in `src/main/resources/demo.properties` to customize the workbench hero badge (default: 🚀); vertical skins leave it unchanged
 - Set `APP_VERSION` env var to control reported version
 - Set `GIT_COMMIT` env var to show a commit in the release passport (otherwise it reports `null`)
 - Set `PORT` env var to change listen port (default: 8080)

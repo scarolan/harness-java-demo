@@ -117,6 +117,7 @@ class AppTest {
         assertTrue(page.body().contains("Can it run Doom?"));
         assertTrue(page.body().contains("title=\"DOOM interactive game demo\""));
         assertTrue(page.body().contains("data-src=\"http://localhost:30666\""));
+        assertTrue(page.body().contains("id=\"demo-hero-emoji\" class=\"demo-hero-emoji\">🚀</span>"));
 
         HttpResponse<String> css = get("/static/workbench.css");
         assertEquals(200, css.statusCode());
