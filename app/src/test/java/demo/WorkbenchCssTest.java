@@ -35,10 +35,22 @@ class WorkbenchCssTest {
     void flexAndGridChildrenCanShrink() {
         String css = css();
         assertTrue(css.contains(".grid > * { min-width: 0; }"), "grid items must be allowed to shrink");
-        assertTrue(css.contains(".hero-copy { min-width: 0; flex: 1 1 240px; }"));
+        assertTrue(css.contains(".hero-copy { grid-area: copy; min-width: 0; max-width: 68ch; }"));
         assertTrue(css.contains(".canary-layout > * { min-width: 0; max-width: 100%; }"));
         assertTrue(css.contains("grid-template-columns: minmax(0, max-content) minmax(0, 1fr)"),
             "fact rows must not size to their longest value");
+    }
+
+    @Test
+    void wideHeroBalancesCopyWithRightSideArtwork() {
+        String css = css();
+        assertTrue(css.contains("grid-template-columns: minmax(0, 1fr) minmax(240px, 300px)"));
+        assertTrue(css.contains("grid-template-areas: \"copy art\""));
+        assertTrue(css.contains("grid-area: art; justify-self: end; width: 100%; max-width: 300px; min-height: 320px;"));
+        assertTrue(css.contains(".hero-art::before"), "artwork panel keeps its background pattern");
+        assertTrue(css.contains(".hero-emoji { font-size: 6rem;"));
+        assertTrue(css.contains(".hero-mark { width: 128px; height: 140px;"));
+        assertTrue(css.contains(".hero-art::after { display: none; }"), "mobile keeps the compact art strip");
     }
 
     @Test
@@ -75,8 +87,8 @@ class WorkbenchCssTest {
         String css = css();
         assertTrue(css.contains("@media (max-width: 600px)"));
         assertTrue(css.contains("#skin-select { width: 100%; }"));
-        assertTrue(css.contains(".hero-copy { flex: 1 1 auto; width: 100%; }"));
-        assertTrue(css.contains(".hero { flex-direction: column; align-items: stretch;"));
+        assertTrue(css.contains(".hero-copy { width: 100%; max-width: none; }"));
+        assertTrue(css.contains(".hero { display: flex; flex-direction: column; align-items: stretch;"));
         assertTrue(css.contains(".canary-copy { flex-basis: 100%; }"));
         assertTrue(css.contains("@media (prefers-reduced-motion: reduce)"));
     }
