@@ -99,7 +99,6 @@
     fillList('v-feed', v.operational_feed);
     document.getElementById('v-feed-panel').hidden = v.operational_feed.length === 0;
     setText('v-emoji', v.emoji);
-    document.getElementById('v-art').setAttribute('d', v.art);
     fillChips(v.stats);
     document.getElementById('skin-select').value = v.id;
     if (announce) {

@@ -71,30 +71,19 @@ main:focus { outline: none; }
 }
 .hero > * { position: relative; z-index: 1; }
 .hero-art {
-  position: relative; isolation: isolate; overflow: hidden;
-  grid-area: art; justify-self: end; width: 100%; max-width: 300px; min-height: 320px;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.85rem;
+  grid-area: art; justify-self: end; width: 100%; max-width: 300px; min-height: 240px;
+  display: flex; align-items: center; justify-content: center;
   padding: 1.5rem; border-radius: 18px;
   background: var(--glow); border: 1px solid var(--muted);
 }
-.hero-art::before {
-  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
-  background-image: radial-gradient(circle, var(--accent) 0 1px, transparent 1.5px);
-  background-size: 20px 20px; opacity: 0.16;
-}
-.hero-art::after {
-  content: ''; position: absolute; z-index: -1; width: 220px; height: 220px;
-  border: 1px solid var(--accent); border-radius: 50%; opacity: 0.28;
-  box-shadow: 0 0 0 28px var(--glow), 0 0 64px var(--glow);
-  pointer-events: none;
-}
 .hero-emoji { font-size: 6rem; line-height: 1.1; }
-.demo-hero-emoji {
-  display: inline-block; max-width: 100%; padding: 0.2rem 0.5rem;
-  font-size: 2.25rem; line-height: 1.2; overflow-wrap: anywhere;
+.demo-build-badge {
+  display: inline-flex; align-items: center; gap: 0.35rem; max-width: 100%;
+  padding: 0.2rem 0.6rem; font-size: 0.75rem; font-weight: 600; line-height: 1.2;
+  overflow-wrap: anywhere; color: var(--muted);
   background: var(--surface); border: 1px solid var(--accent); border-radius: 999px;
 }
-.hero-mark { width: 128px; height: 140px; color: var(--accent); }
+.demo-build-emoji { font-size: 1rem; }
 .hero-copy { grid-area: copy; min-width: 0; max-width: 68ch; }
 .eyebrow, .hero h1, .summary, .note { overflow-wrap: anywhere; }
 .eyebrow { color: var(--accent); font-weight: 700; font-size: 0.95rem; margin-bottom: 0.5rem; letter-spacing: 0.02em; }
@@ -240,10 +229,6 @@ body[data-skin="doom"] {
   max-width: 65ch; color: #d8d0c8; font-size: clamp(1rem, 2vw, 1.25rem);
   font-weight: 700; letter-spacing: 0.025em;
 }
-.doom-scorch {
-  position: absolute; right: 10%; bottom: -35px; width: 170px; height: 170px;
-  border: 18px solid #ff3b301a; transform: rotate(45deg); pointer-events: none;
-}
 .doom-cabinet {
   margin: 1.5rem 0 0; padding: clamp(0.75rem, 2vw, 1.5rem);
   background: linear-gradient(135deg, #33373a 0%, #101112 12%, #1b1d1f 85%, #050505 100%);
@@ -306,11 +291,8 @@ body[data-skin="doom"] {
   .panel { padding: 1.1rem 1rem; }
   .canary-layout { justify-content: center; }
   .canary-copy { flex-basis: 100%; }
-  .hero-art { flex-direction: row; width: 100%; max-width: none; min-height: 0; padding: 0.6rem 1rem; gap: 1rem; justify-content: center; }
-  .hero-art::after { display: none; }
+  .hero-art { width: 100%; max-width: none; min-height: 0; padding: 0.6rem 1rem; }
   .hero-emoji { font-size: 2.75rem; }
-  .demo-hero-emoji { font-size: 1.75rem; }
-  .hero-mark { width: 48px; height: 54px; }
   .canary-rings { width: 136px; height: 136px; }
   [data-skin="doom"] main { padding: 1rem; }
   .doom-marquee { padding: 2rem 1.25rem; clip-path: polygon(0 0, calc(100% - 24px) 0, 100% 24px, 100% 100%, 18px 100%, 0 calc(100% - 18px)); }

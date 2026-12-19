@@ -97,21 +97,25 @@ class WorkbenchPageTest {
     }
 
     @Test
-    void rendersConfiguredDemoHeroEmojiBesideVerticalArtwork() {
+    void rendersConfiguredDemoEmojiAsPassportBadge() {
         Verticals.Vertical v = Verticals.find(Verticals.DEFAULT_ID).orElseThrow();
         String customized = WorkbenchPage.render("🛠️");
 
-        assertTrue(html.contains("<span id=\"demo-hero-emoji\" class=\"demo-hero-emoji\">🚀</span>"));
-        assertTrue(customized.contains("<span id=\"demo-hero-emoji\" class=\"demo-hero-emoji\">🛠️</span>"));
+        assertTrue(html.contains("<span class=\"demo-build-badge\"><span id=\"demo-build-emoji\" aria-hidden=\"true\">🚀</span> Demo build</span>"));
+        assertTrue(customized.contains("<span class=\"demo-build-badge\"><span id=\"demo-build-emoji\" aria-hidden=\"true\">🛠️</span> Demo build</span>"));
         assertTrue(customized.contains("id=\"v-emoji\" class=\"hero-emoji\">" + v.emoji()));
-        assertTrue(customized.contains("<svg class=\"hero-mark\""));
+        String hero = customized.substring(customized.indexOf("<section id=\"vertical-hero\""),
+            customized.indexOf("</section>", customized.indexOf("<section id=\"vertical-hero\"")));
+        assertFalse(hero.contains("demo-build"));
+        assertFalse(hero.contains("<svg"));
     }
 
     @Test
     void rendersVisualIdentityAndCanaryRings() {
         Verticals.Vertical v = Verticals.find(Verticals.DEFAULT_ID).orElseThrow();
         assertTrue(html.contains("id=\"v-emoji\" class=\"hero-emoji\">" + v.emoji()));
-        assertTrue(html.contains("id=\"v-art\" d=\"" + v.art()));
+        assertFalse(html.contains("class=\"hero-mark\""));
+        assertFalse(html.contains("id=\"v-art\""));
         assertTrue(html.contains("id=\"v-stats\" class=\"chips\""));
         for (String stat : v.stats()) {
             assertTrue(html.contains(stat));
@@ -153,6 +157,7 @@ class WorkbenchPageTest {
         assertTrue(html.contains("id=\"doom-retry\""));
         assertTrue(html.contains("allowfullscreen"));
         assertFalse(html.contains("<canvas"), "the workbench must embed DOOM, not recreate it");
+        assertFalse(html.contains("doom-scorch"), "no decorative hero illustration");
     }
 
     @Test

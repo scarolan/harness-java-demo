@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -42,15 +43,16 @@ class WorkbenchCssTest {
     }
 
     @Test
-    void wideHeroBalancesCopyWithRightSideArtwork() {
+    void wideHeroBalancesCopyWithLargeEmojiOnly() {
         String css = css();
         assertTrue(css.contains("grid-template-columns: minmax(0, 1fr) minmax(240px, 300px)"));
         assertTrue(css.contains("grid-template-areas: \"copy art\""));
-        assertTrue(css.contains("grid-area: art; justify-self: end; width: 100%; max-width: 300px; min-height: 320px;"));
-        assertTrue(css.contains(".hero-art::before"), "artwork panel keeps its background pattern");
+        assertTrue(css.contains("grid-area: art; justify-self: end; width: 100%; max-width: 300px; min-height: 240px;"));
         assertTrue(css.contains(".hero-emoji { font-size: 6rem;"));
-        assertTrue(css.contains(".hero-mark { width: 128px; height: 140px;"));
-        assertTrue(css.contains(".hero-art::after { display: none; }"), "mobile keeps the compact art strip");
+        assertFalse(css.contains(".hero-mark"));
+        assertFalse(css.contains(".hero-art::before"));
+        assertFalse(css.contains(".hero-art::after"));
+        assertTrue(css.contains(".demo-build-badge"), "configured emoji becomes a small passport badge");
     }
 
     @Test
@@ -70,6 +72,7 @@ class WorkbenchCssTest {
         assertTrue(css.contains(".doom-screen, .doom-frame { min-height: 260px; }"));
         assertTrue(css.contains(".doom-open { width: 100%; }"));
         assertTrue(css.contains(".doom-loader, .doom-marquee::before { animation: none; }"));
+        assertFalse(css.contains(".doom-scorch"));
     }
 
     @Test

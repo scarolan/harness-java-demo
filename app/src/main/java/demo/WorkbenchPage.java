@@ -16,7 +16,7 @@ public class WorkbenchPage {
     static String render(String heroEmoji) {
         Verticals.Vertical initial = Verticals.find(Verticals.DEFAULT_ID).orElseThrow();
         return WORKBENCH_HTML
-            .replace("{{DEMO_HERO_EMOJI}}", escape(heroEmoji))
+            .replace("{{DEMO_BUILD_EMOJI}}", escape(heroEmoji))
             .replace("{{SKIN_CSS}}", skinCss())
             .replace("{{SKIN_OPTIONS}}", skinOptions())
             .replace("{{DEFAULT_SKIN}}", initial.id())
@@ -27,7 +27,6 @@ public class WorkbenchPage {
             .replace("{{CHECKS}}", listItems(initial.releaseChecks()))
             .replace("{{FOCUS}}", listItems(initial.focusAreas()))
             .replace("{{EMOJI}}", initial.emoji())
-            .replace("{{ART}}", initial.art())
             .replace("{{STATS}}", chips(initial.stats()))
             .replace("{{FEED}}", listItems(initial.operationalFeed()))
             .replace("{{DOOM_URL}}", escape(Doom.url()))
@@ -106,12 +105,7 @@ public class WorkbenchPage {
 <main id="main" tabindex="-1">
   <section id="vertical-hero" class="hero" aria-labelledby="v-headline">
     <div class="hero-art" aria-hidden="true">
-      <span id="demo-hero-emoji" class="demo-hero-emoji">{{DEMO_HERO_EMOJI}}</span>
       <span id="v-emoji" class="hero-emoji">{{EMOJI}}</span>
-      <svg class="hero-mark" viewBox="0 0 40 44" fill="none" focusable="false">
-        <path id="v-art" d="{{ART}}" stroke="currentColor" stroke-width="1.75"
-              stroke-linejoin="round" stroke-linecap="round"/>
-      </svg>
     </div>
     <div class="hero-copy">
       <p class="eyebrow"><span id="v-company">{{COMPANY}}</span> &middot; <span id="v-tagline">{{TAGLINE}}</span></p>
@@ -127,7 +121,6 @@ public class WorkbenchPage {
       <p class="doom-kicker">Bonus workbench skin // External live demo</p>
       <h1 id="doom-title">HARNESS RUNS DOOM</h1>
       <p class="doom-tagline">Knee-Deep in the Dead</p>
-      <span class="doom-scorch" aria-hidden="true"></span>
     </div>
     <div class="doom-cabinet">
       <div class="doom-screen-bar">
@@ -168,7 +161,9 @@ public class WorkbenchPage {
       <ul id="v-feed" class="list">{{FEED}}</ul>
     </section>
     <section class="panel wide" aria-labelledby="passport-title">
-      <h2 id="passport-title"><span aria-hidden="true">&#128211;</span> Release passport</h2>
+      <h2 id="passport-title"><span aria-hidden="true">&#128211;</span> Release passport
+        <span class="demo-build-badge"><span id="demo-build-emoji" aria-hidden="true">{{DEMO_BUILD_EMOJI}}</span> Demo build</span>
+      </h2>
       <div id="passport-body" class="panel-body" aria-live="polite" aria-busy="true">
         <p class="muted">Loading release passport&hellip;</p>
       </div>
