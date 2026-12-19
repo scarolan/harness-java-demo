@@ -29,6 +29,8 @@ pipeline:
                       spec:
                         connectorRef: org.dockerhub_public
                         image: maven:3.9-eclipse-temurin-25
+                        intelligenceMode: false
+                        runOnlySelectedTests: false
                         command: hcli htx -- mvn -B -f app/pom.xml package
                   - step:
                       identifier: upload_coverage
