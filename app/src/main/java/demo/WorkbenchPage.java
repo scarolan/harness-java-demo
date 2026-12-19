@@ -3,6 +3,7 @@ package demo;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import java.util.List;
 import java.util.stream.Collectors;
 
 public class WorkbenchPage {
@@ -48,11 +49,12 @@ public class WorkbenchPage {
     }
 
     private static String skinOptions() {
-        return Verticals.all().stream().map(v ->
-            "<option value=\"" + v.id() + "\""
+        return List.of("financial", "health", "manufacturing", "retail", "doom").stream()
+            .map(id -> Verticals.find(id).orElseThrow())
+            .map(v -> "<option value=\"" + v.id() + "\""
                 + (v.id().equals(Verticals.DEFAULT_ID) ? " selected" : "") + ">"
-                + escape(v.label()) + "</option>"
-        ).collect(Collectors.joining("\n      "));
+                + escape(v.id().equals("retail") ? "Retail" : v.label()) + "</option>")
+            .collect(Collectors.joining("\n      "));
     }
 
     private static String chips(java.util.List<String> items) {

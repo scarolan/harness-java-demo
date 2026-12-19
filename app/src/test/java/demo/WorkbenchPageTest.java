@@ -4,6 +4,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -27,11 +29,25 @@ class WorkbenchPageTest {
         assertFalse(html.contains("<fieldset"), "no radio group fieldset remains");
         for (Verticals.Vertical v : Verticals.all()) {
             assertTrue(html.contains("<option value=\"" + v.id() + "\""), v.id());
-            assertTrue(html.contains(">" + v.label() + "</option>"), v.id());
+            String optionLabel = v.id().equals("retail") ? "Retail" : v.label();
+            assertTrue(html.contains(">" + optionLabel + "</option>"), v.id());
             assertTrue(html.contains("[data-skin=\"" + v.id() + "\"]{--bg:" + v.palette().background()), v.id());
         }
         assertTrue(html.contains("<option value=\"financial\" selected>Financial</option>"));
         assertTrue(html.contains("<body data-skin=\"financial\">"));
+
+        Matcher options = Pattern.compile("<option value=\"([^\"]+)\"[^>]*>([^<]+)</option>").matcher(html);
+        var actualOptions = new ArrayList<String>();
+        while (options.find()) {
+            actualOptions.add(options.group(1) + "=" + options.group(2));
+        }
+        assertEquals(List.of(
+            "financial=Financial",
+            "health=Health",
+            "manufacturing=Manufacturing",
+            "retail=Retail",
+            "doom=Can it run Doom?"), actualOptions);
+        assertFalse(html.contains("<option value=\"retail\">Acme Retail</option>"));
     }
 
     @Test
@@ -53,6 +69,7 @@ class WorkbenchPageTest {
         assertTrue(data.get(2).get("release_checks").isArray());
         assertEquals("doom", data.get(3).get("id").asText());
         assertEquals("retail", data.get(4).get("id").asText());
+        assertEquals("Acme Retail", data.get(4).get("label").asText(), "only the option label changes");
         assertEquals("Northstar Retail Group", data.get(4).get("company").asText());
         assertEquals(3, data.get(4).get("stats").size());
         assertEquals(3, data.get(4).get("operational_feed").size());

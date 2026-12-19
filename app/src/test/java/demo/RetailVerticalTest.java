@@ -10,7 +10,10 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -33,12 +36,18 @@ class RetailVerticalTest {
     }
 
     @Test
-    void retailIsTheFifthVerticalOption() throws Exception {
+    void retailIsFourthSelectorOptionAndDoomIsLast() throws Exception {
         try (InputStream input = RetailVerticalTest.class.getResourceAsStream("/demo/vertical-options.json")) {
             JsonNode expected = MAPPER.readTree(input);
-            List<String> ids = Verticals.all().stream().map(Verticals.Vertical::id).toList();
+            Matcher options = Pattern.compile("<option value=\"([^\"]+)\"[^>]*>")
+                .matcher(WorkbenchPage.render());
+            List<String> ids = new ArrayList<>();
+            while (options.find()) {
+                ids.add(options.group(1));
+            }
             assertEquals(expected, MAPPER.valueToTree(ids));
-            assertEquals("retail", expected.get(4).asText());
+            assertEquals("retail", expected.get(3).asText());
+            assertEquals("doom", expected.get(4).asText());
         }
     }
 
