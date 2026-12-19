@@ -43,6 +43,18 @@ class VerticalsTest {
     }
 
     @Test
+    void industrySkinsIncludeTimedSampleActivity() {
+        for (String id : List.of("financial", "health", "manufacturing", "retail")) {
+            Verticals.Vertical vertical = Verticals.find(id).orElseThrow();
+            assertEquals(3, vertical.operationalFeed().size(), id);
+            for (String entry : vertical.operationalFeed()) {
+                assertTrue(entry.matches("\\d{2}:\\d{2} - .+"), () -> id + " entry needs a time: " + entry);
+            }
+        }
+        assertTrue(Verticals.find("doom").orElseThrow().operationalFeed().isEmpty());
+    }
+
+    @Test
     void palettesAreDistinct() {
         Set<String> accents = new HashSet<>();
         Set<String> backgrounds = new HashSet<>();

@@ -72,7 +72,10 @@ class WorkbenchPageTest {
         assertEquals("Acme Retail", data.get(4).get("label").asText(), "only the option label changes");
         assertEquals("Northstar Retail Group", data.get(4).get("company").asText());
         assertEquals(3, data.get(4).get("stats").size());
-        assertEquals(3, data.get(4).get("operational_feed").size());
+        for (int i : new int[] {0, 1, 2, 4}) {
+            assertEquals(3, data.get(i).get("operational_feed").size(), data.get(i).get("id").asText());
+        }
+        assertTrue(data.get(3).get("operational_feed").isEmpty(), "DOOM has no industry feed");
         assertTrue(data.get(0).get("palette").has("on_accent"));
         assertTrue(data.get(0).has("emoji"));
         assertTrue(data.get(0).has("art"));
@@ -93,25 +96,30 @@ class WorkbenchPageTest {
         assertTrue(html.contains("aria-hidden=\"true\">&#128038;</text>"));
         assertTrue(html.contains("class=\"hero-art\" aria-hidden=\"true\""));
         assertTrue(html.contains("id=\"v-feed-panel\" class=\"panel\" aria-labelledby=\"feed-title\" hidden"));
-        assertTrue(html.contains("<ul id=\"v-feed\" class=\"list\"></ul>"));
+        assertTrue(html.contains("Operational feed <span class=\"panel-sub\">sample activity</span>"));
+        assertTrue(html.contains("<li>09:48 - Sample fraud review assigned to an analyst</li>"));
     }
 
     @Test
-    void rendersConfiguredDemoHeroEmojiBesideVerticalArtwork() {
+    void rendersConfiguredDemoEmojiAsPassportBadge() {
         Verticals.Vertical v = Verticals.find(Verticals.DEFAULT_ID).orElseThrow();
         String customized = WorkbenchPage.render("🛠️");
 
-        assertTrue(html.contains("<span id=\"demo-hero-emoji\" class=\"demo-hero-emoji\">🚀</span>"));
-        assertTrue(customized.contains("<span id=\"demo-hero-emoji\" class=\"demo-hero-emoji\">🛠️</span>"));
+        assertTrue(html.contains("<span class=\"demo-build-badge\"><span id=\"demo-build-emoji\" aria-hidden=\"true\">🚀</span> Demo build</span>"));
+        assertTrue(customized.contains("<span class=\"demo-build-badge\"><span id=\"demo-build-emoji\" aria-hidden=\"true\">🛠️</span> Demo build</span>"));
         assertTrue(customized.contains("id=\"v-emoji\" class=\"hero-emoji\">" + v.emoji()));
-        assertTrue(customized.contains("<svg class=\"hero-mark\""));
+        String hero = customized.substring(customized.indexOf("<section id=\"vertical-hero\""),
+            customized.indexOf("</section>", customized.indexOf("<section id=\"vertical-hero\"")));
+        assertFalse(hero.contains("demo-build"));
+        assertFalse(hero.contains("<svg"));
     }
 
     @Test
     void rendersVisualIdentityAndCanaryRings() {
         Verticals.Vertical v = Verticals.find(Verticals.DEFAULT_ID).orElseThrow();
         assertTrue(html.contains("id=\"v-emoji\" class=\"hero-emoji\">" + v.emoji()));
-        assertTrue(html.contains("id=\"v-art\" d=\"" + v.art()));
+        assertFalse(html.contains("class=\"hero-mark\""));
+        assertFalse(html.contains("id=\"v-art\""));
         assertTrue(html.contains("id=\"v-stats\" class=\"chips\""));
         for (String stat : v.stats()) {
             assertTrue(html.contains(stat));
@@ -153,6 +161,7 @@ class WorkbenchPageTest {
         assertTrue(html.contains("id=\"doom-retry\""));
         assertTrue(html.contains("allowfullscreen"));
         assertFalse(html.contains("<canvas"), "the workbench must embed DOOM, not recreate it");
+        assertFalse(html.contains("doom-scorch"), "no decorative hero illustration");
     }
 
     @Test

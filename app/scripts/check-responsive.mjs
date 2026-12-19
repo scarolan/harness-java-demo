@@ -36,6 +36,7 @@ try {
           metrics: Array.from(document.querySelectorAll('#v-stats li'), el => el.textContent),
           feedVisible: !document.getElementById('v-feed-panel').hidden,
           feedItems: document.querySelectorAll('#v-feed li').length,
+          feedEntries: Array.from(document.querySelectorAll('#v-feed li'), el => el.textContent),
           doomVisible: !document.getElementById('doom-console').hidden,
           industryVisible: !document.getElementById('vertical-hero').hidden
             && !document.getElementById('vertical-panels').hidden,
@@ -72,6 +73,10 @@ try {
         && r.metrics.some(metric => metric.includes('Returns'))
         && r.feedVisible && r.feedItems === 3
       );
+      const industryFeedOk = skin === 'doom'
+        ? !r.feedVisible && r.feedItems === 0
+        : r.feedVisible && r.feedItems === 3
+          && r.feedEntries.every(entry => /^\d{2}:\d{2} - .+/.test(entry));
       const doomOk = skin === 'doom'
         ? r.doomVisible && !r.industryVisible && r.doomSrc === 'http://localhost:30666'
           && r.doomTitle === 'DOOM interactive game demo' && r.doomLink === 'http://localhost:30666' && r.doomStates
@@ -80,7 +85,7 @@ try {
         ? r.doomTitleLines === 1 && r.doomTitleWhiteSpace === 'nowrap' && r.doomTitleFontSize >= 44
         : width <= 600 ? r.doomTitleLines > 1 && r.doomTitleWhiteSpace === 'normal' && r.doomTitleFontSize >= 43 : true);
       const ok = r.scrollW <= width && r.bodyScroll <= width && r.overflowing.length === 0
-        && r.rings === 'stable' && r.unsigned && doomOk && doomTitleOk && retailContentOk;
+        && r.rings === 'stable' && r.unsigned && doomOk && doomTitleOk && retailContentOk && industryFeedOk;
       if (!ok) { failures.push({ width, skin, ...r }); }
       console.log(`${ok ? 'PASS' : 'FAIL'} ${width}px ${skin} scrollW=${r.scrollW} overflow=[${r.overflowing.join('; ')}]`);
     }
@@ -93,4 +98,4 @@ if (failures.length) {
   console.error(`${failures.length} viewport check(s) failed`);
   process.exit(1);
 }
-console.log('All viewport checks passed: five skins, DOOM iframe states, desktop one-line/mobile wrapped title, no horizontal overflow at 320/390/768/1024/1280px.');
+console.log('All viewport checks passed: five skins, three timed sample-feed entries per industry, DOOM iframe states, responsive titles, no horizontal overflow.');
