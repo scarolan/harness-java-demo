@@ -32,6 +32,11 @@ class RetailVerticalTest {
     }
 
     @Test
+    void unknownVerticalDoesNotResolveToRetail() {
+        assertTrue(Verticals.find("unknown").isEmpty());
+    }
+
+    @Test
     void retailContentIsAvailableThroughVerticalsEndpoint() throws Exception {
         Javalin app = App.createApp().start(0);
         try {
