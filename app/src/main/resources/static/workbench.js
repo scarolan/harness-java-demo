@@ -270,9 +270,10 @@
         ['Strategy', c.strategy],
         ['Stable version', c.stable_version],
         ['Canary version', c.canary_version || 'None'],
-        ['Traffic', c.traffic_measured ? 'Measured' : 'Not measured']
+        ['Traffic', c.traffic || (c.traffic_measured ? 'Measured' : 'Not measured')],
+        ['Verification', c.verification || 'not_reported', true]
       ]),
-      detail(c.detail)
+      detail(c.message || c.detail)
     ];
   });
 })();

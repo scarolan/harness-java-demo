@@ -7,6 +7,8 @@ import java.util.Map;
 
 public class App {
     public static Javalin createApp() {
+        PrometheusMetrics metrics = new PrometheusMetrics();
+        String startTimeAttribute = PrometheusMetrics.class.getName() + ".startTime";
         return Javalin.create(config -> {
             if (App.class.getResource("/static") != null) {
                 config.staticFiles.add(staticFiles -> {
@@ -17,6 +19,16 @@ public class App {
             }
             // Javalin 7 declares routes in the config, not on the Javalin instance
             config.routes
+                .before(ctx -> ctx.attribute(startTimeAttribute, System.nanoTime()))
+                .after(ctx -> {
+                    long started = ctx.attribute(startTimeAttribute);
+                    String path = ctx.statusCode() == 404 ? "unmatched" : ctx.path();
+                    metrics.record(ctx.method().name(), path, ctx.statusCode(), System.nanoTime() - started);
+                })
+                .get("/metrics", ctx -> {
+                    ctx.contentType(PrometheusMetrics.CONTENT_TYPE);
+                    ctx.result(metrics.scrape());
+                })
                 .get("/", ctx -> {
                     ctx.contentType("text/html");
                     ctx.result(IndexPage.render());

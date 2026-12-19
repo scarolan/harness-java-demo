@@ -34,6 +34,10 @@ env:
   APP_VERSION: "1.0.0"
   DOOM_URL: "http://localhost:30666"
 
+# Optional ConfigMap containing status.properties; the canary pipeline updates it live.
+canary:
+  configMapName: "demo-app-canary"
+
 # Release metadata for /api/release-passport. The pipeline's values override fills these at
 # deploy time; blank values are reported as unknown or not reported, never as verified.
 release:
