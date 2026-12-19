@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class DoomHelmTest {
@@ -27,17 +28,19 @@ class DoomHelmTest {
     }
 
     @Test
-    void deploysCompanionDoomImageAndNodePortService() {
+    void deploysCompanionDoomImageAndEnvironmentSafeClusterIpService() {
         String values = chartFile("values.yaml");
+        String doomValues = values.substring(values.indexOf("\ndoom:"));
         String deployment = chartFile("templates/doom-deployment.yaml");
         String service = chartFile("templates/doom-service.yaml");
-        assertTrue(values.contains("repository: scdemo.harness.io/oci/docker/harness-doom"));
-        assertTrue(values.contains("tag: latest"));
-        assertTrue(values.contains("type: NodePort"));
-        assertTrue(values.contains("nodePort: 30666"));
+        assertTrue(doomValues.contains("repository: scdemo.harness.io/oci/docker/harness-doom"));
+        assertTrue(doomValues.contains("tag: latest"));
+        assertTrue(doomValues.contains("type: ClusterIP"));
+        assertFalse(doomValues.contains("nodePort:"));
         assertTrue(deployment.contains("image: \"{{ .Values.doom.image.repository }}:{{ .Values.doom.image.tag }}\""));
         assertTrue(deployment.contains("name: demo-app-doom"));
-        assertTrue(service.contains("nodePort: {{ .Values.doom.service.nodePort }}"));
+        assertTrue(service.contains("type: {{ .Values.doom.service.type }}"));
+        assertFalse(service.contains("nodePort:"));
         assertTrue(service.contains("app: demo-app-doom"));
     }
 }

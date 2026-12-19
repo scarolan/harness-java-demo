@@ -9,7 +9,6 @@ spec:
   ports:
     - port: {{ .Values.doom.service.port }}
       targetPort: {{ .Values.doom.service.targetPort }}
-      nodePort: {{ .Values.doom.service.nodePort }}
       protocol: TCP
   selector:
     app: demo-app-doom

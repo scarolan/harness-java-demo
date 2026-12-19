@@ -15,7 +15,9 @@ class VerticalsTest {
         List<String> ids = Verticals.all().stream().map(Verticals.Vertical::id).toList();
         assertEquals(List.of("financial", "health", "manufacturing", "doom", "retail"), ids);
         assertTrue(Verticals.find(Verticals.DEFAULT_ID).isPresent());
-        assertEquals("Can it run Doom?", Verticals.find("doom").orElseThrow().label());
+        Verticals.Vertical doom = Verticals.find("doom").orElseThrow();
+        assertEquals("Can it run Doom?", doom.label());
+        assertTrue(doom.stats().contains("Port-forward 30666"));
         assertTrue(Verticals.find("retail").isPresent());
     }
 
