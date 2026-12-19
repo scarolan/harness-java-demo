@@ -340,6 +340,46 @@ pipeline:
     - stage:
         name: Deploy to Dev
         identifier: deploy_to_dev
+        variables:
+          - name: release_digest
+            type: String
+            value: "<+pipeline.stages.build_and_test.spec.execution.steps.build_push.artifact_build_push.stepArtifacts.publishedImageArtifacts[0].digest>"
+          - name: release_environment
+            type: String
+            value: "<+env.identifier>"
+          - name: release_image
+            type: String
+            value: "${IMAGE_REPO}:build-<+pipeline.sequenceId>"
+          - name: release_commit
+            type: String
+            value: "<+codebase.commitSha>"
+          - name: release_built_by
+            type: String
+            value: "Harness CI, java_demo run #<+pipeline.sequenceId>"
+          - name: release_signature
+            type: String
+            value: "<+pipeline.stages.verify_release_dev.spec.execution.steps.verify_release.steps.verify_signature.status>"
+          - name: release_provenance
+            type: String
+            value: "<+pipeline.stages.verify_release_dev.spec.execution.steps.verify_release.steps.verify_provenance.status>"
+          - name: release_approved_by
+            type: String
+            value: ""
+          - name: release_pipeline_id
+            type: String
+            value: "<+pipeline.sequenceId>"
+          - name: release_pipeline_url
+            type: String
+            value: "<+pipeline.executionUrl>"
+          - name: release_sbom_name
+            type: String
+            value: "<+pipeline.stages.supply_chain.spec.execution.steps.sbom.artifact_sbom.stepArtifacts.publishedSbomArtifacts[0].sbomName>"
+          - name: release_ai_verdict
+            type: String
+            value: "<+pipeline.stages.ai_security_analyst.spec.execution.steps.publish_verdict.output.outputVariables.VERDICT>"
+          - name: release_ai_findings_count
+            type: String
+            value: "<+pipeline.stages.ai_security_analyst.spec.execution.steps.publish_verdict.output.outputVariables.FINDINGS_COUNT>"
         template:
           templateRef: org.demo_deploy_k8s
           versionLabel: v1
@@ -371,22 +411,22 @@ pipeline:
                                     image:
                                       repository: ${IMAGE_REPO}
                                       tag: <+artifact.tag>
-                                      digest: "<+pipeline.stages.build_and_test.spec.execution.steps.build_push.artifact_build_push.stepArtifacts.publishedImageArtifacts[0].digest>"
+                                      digest: "<+stage.variables.release_digest>"
                                     dockercfg: <+artifacts.primary.imagePullSecret>
                                     release:
-                                      environment: "<+env.identifier>"
-                                      image: "${IMAGE_REPO}:<+artifact.tag>"
-                                      digest: "<+pipeline.stages.build_and_test.spec.execution.steps.build_push.artifact_build_push.stepArtifacts.publishedImageArtifacts[0].digest>"
-                                      commit: "<+codebase.commitSha>"
-                                      builtBy: "Harness CI, java_demo run #<+pipeline.sequenceId>"
-                                      signatureVerification: "<+pipeline.stages.verify_release_dev.spec.execution.steps.verify_release.steps.verify_signature.status>"
-                                      provenanceVerification: "<+pipeline.stages.verify_release_dev.spec.execution.steps.verify_release.steps.verify_provenance.status>"
+                                      environment: "<+stage.variables.release_environment>"
+                                      image: "<+stage.variables.release_image>"
+                                      digest: "<+stage.variables.release_digest>"
+                                      commit: "<+stage.variables.release_commit>"
+                                      builtBy: "<+stage.variables.release_built_by>"
+                                      signatureVerification: "<+stage.variables.release_signature>"
+                                      provenanceVerification: "<+stage.variables.release_provenance>"
                                       approvedBy: ""
-                                      pipelineRunId: "<+pipeline.sequenceId>"
-                                      pipelineRunUrl: "<+pipeline.executionUrl>"
-                                      sbomName: "<+pipeline.stages.supply_chain.spec.execution.steps.sbom.artifact_sbom.stepArtifacts.publishedSbomArtifacts[0].sbomName>"
-                                      aiVerdict: "<+pipeline.stages.ai_security_analyst.spec.execution.steps.publish_verdict.output.outputVariables.VERDICT>"
-                                      aiFindingsCount: "<+pipeline.stages.ai_security_analyst.spec.execution.steps.publish_verdict.output.outputVariables.FINDINGS_COUNT>"
+                                      pipelineRunId: "<+stage.variables.release_pipeline_id>"
+                                      pipelineRunUrl: "<+stage.variables.release_pipeline_url>"
+                                      sbomName: "<+stage.variables.release_sbom_name>"
+                                      aiVerdict: "<+stage.variables.release_ai_verdict>"
+                                      aiFindingsCount: "<+stage.variables.release_ai_findings_count>"
               environment:
                 environmentRef: ${ENV_REF}
                 infrastructureDefinitions:
@@ -513,6 +553,46 @@ pipeline:
     - stage:
         name: Deploy to Prod
         identifier: deploy_to_prod
+        variables:
+          - name: release_digest
+            type: String
+            value: "<+pipeline.stages.build_and_test.spec.execution.steps.build_push.artifact_build_push.stepArtifacts.publishedImageArtifacts[0].digest>"
+          - name: release_environment
+            type: String
+            value: "<+env.identifier>"
+          - name: release_image
+            type: String
+            value: "${IMAGE_REPO}:build-<+pipeline.sequenceId>"
+          - name: release_commit
+            type: String
+            value: "<+codebase.commitSha>"
+          - name: release_built_by
+            type: String
+            value: "Harness CI, java_demo run #<+pipeline.sequenceId>"
+          - name: release_signature
+            type: String
+            value: "<+pipeline.stages.verify_release_prod.spec.execution.steps.verify_release.steps.verify_signature.status>"
+          - name: release_provenance
+            type: String
+            value: "<+pipeline.stages.verify_release_prod.spec.execution.steps.verify_release.steps.verify_provenance.status>"
+          - name: release_approved_by
+            type: String
+            value: "Harness production approval, run #<+pipeline.sequenceId>"
+          - name: release_pipeline_id
+            type: String
+            value: "<+pipeline.sequenceId>"
+          - name: release_pipeline_url
+            type: String
+            value: "<+pipeline.executionUrl>"
+          - name: release_sbom_name
+            type: String
+            value: "<+pipeline.stages.supply_chain.spec.execution.steps.sbom.artifact_sbom.stepArtifacts.publishedSbomArtifacts[0].sbomName>"
+          - name: release_ai_verdict
+            type: String
+            value: "<+pipeline.stages.ai_security_analyst.spec.execution.steps.publish_verdict.output.outputVariables.VERDICT>"
+          - name: release_ai_findings_count
+            type: String
+            value: "<+pipeline.stages.ai_security_analyst.spec.execution.steps.publish_verdict.output.outputVariables.FINDINGS_COUNT>"
         template:
           templateRef: org.demo_deploy_k8s
           versionLabel: v1
@@ -544,22 +624,22 @@ pipeline:
                                     image:
                                       repository: ${IMAGE_REPO}
                                       tag: <+artifact.tag>
-                                      digest: "<+pipeline.stages.build_and_test.spec.execution.steps.build_push.artifact_build_push.stepArtifacts.publishedImageArtifacts[0].digest>"
+                                      digest: "<+stage.variables.release_digest>"
                                     dockercfg: <+artifacts.primary.imagePullSecret>
                                     release:
-                                      environment: "<+env.identifier>"
-                                      image: "${IMAGE_REPO}:<+artifact.tag>"
-                                      digest: "<+pipeline.stages.build_and_test.spec.execution.steps.build_push.artifact_build_push.stepArtifacts.publishedImageArtifacts[0].digest>"
-                                      commit: "<+codebase.commitSha>"
-                                      builtBy: "Harness CI, java_demo run #<+pipeline.sequenceId>"
-                                      signatureVerification: "<+pipeline.stages.verify_release_prod.spec.execution.steps.verify_release.steps.verify_signature.status>"
-                                      provenanceVerification: "<+pipeline.stages.verify_release_prod.spec.execution.steps.verify_release.steps.verify_provenance.status>"
-                                      approvedBy: "<+pipeline.stages.approve_prod.spec.execution.steps.approval.output.approvalActivities[0].user.name> (<+pipeline.stages.approve_prod.spec.execution.steps.approval.output.approvalActivities[0].user.email>)"
-                                      pipelineRunId: "<+pipeline.sequenceId>"
-                                      pipelineRunUrl: "<+pipeline.executionUrl>"
-                                      sbomName: "<+pipeline.stages.supply_chain.spec.execution.steps.sbom.artifact_sbom.stepArtifacts.publishedSbomArtifacts[0].sbomName>"
-                                      aiVerdict: "<+pipeline.stages.ai_security_analyst.spec.execution.steps.publish_verdict.output.outputVariables.VERDICT>"
-                                      aiFindingsCount: "<+pipeline.stages.ai_security_analyst.spec.execution.steps.publish_verdict.output.outputVariables.FINDINGS_COUNT>"
+                                      environment: "<+stage.variables.release_environment>"
+                                      image: "<+stage.variables.release_image>"
+                                      digest: "<+stage.variables.release_digest>"
+                                      commit: "<+stage.variables.release_commit>"
+                                      builtBy: "<+stage.variables.release_built_by>"
+                                      signatureVerification: "<+stage.variables.release_signature>"
+                                      provenanceVerification: "<+stage.variables.release_provenance>"
+                                      approvedBy: "<+stage.variables.release_approved_by>"
+                                      pipelineRunId: "<+stage.variables.release_pipeline_id>"
+                                      pipelineRunUrl: "<+stage.variables.release_pipeline_url>"
+                                      sbomName: "<+stage.variables.release_sbom_name>"
+                                      aiVerdict: "<+stage.variables.release_ai_verdict>"
+                                      aiFindingsCount: "<+stage.variables.release_ai_findings_count>"
               environment:
                 environmentRef: prod
                 infrastructureDefinitions:
