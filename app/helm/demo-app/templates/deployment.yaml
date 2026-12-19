@@ -29,6 +29,8 @@ spec:
               value: {{ .Values.env.APP_VERSION | quote }}
             - name: PORT
               value: {{ .Values.service.targetPort | quote }}
+            - name: DOOM_URL
+              value: {{ .Values.env.DOOM_URL | quote }}
           livenessProbe:
             httpGet:
               path: /health

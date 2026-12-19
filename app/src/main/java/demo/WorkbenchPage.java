@@ -23,6 +23,7 @@ public class WorkbenchPage {
             .replace("{{EMOJI}}", initial.emoji())
             .replace("{{ART}}", initial.art())
             .replace("{{STATS}}", chips(initial.stats()))
+            .replace("{{DOOM_URL}}", escape(Doom.url()))
             .replace("{{VERTICALS_JSON}}", verticalsJson());
     }
 
@@ -95,7 +96,7 @@ public class WorkbenchPage {
   </div>
 </header>
 <main id="main" tabindex="-1">
-  <section class="hero" aria-labelledby="v-headline">
+  <section id="vertical-hero" class="hero" aria-labelledby="v-headline">
     <div class="hero-art" aria-hidden="true">
       <span id="v-emoji" class="hero-emoji">{{EMOJI}}</span>
       <svg class="hero-mark" viewBox="0 0 40 44" fill="none" focusable="false">
@@ -112,7 +113,39 @@ public class WorkbenchPage {
     </div>
   </section>
 
-  <div class="grid">
+  <section id="doom-console" class="doom-console" aria-labelledby="doom-title" hidden>
+    <div class="doom-marquee">
+      <p class="doom-kicker">Bonus workbench skin // External live demo</p>
+      <h1 id="doom-title">Can it run Doom?</h1>
+      <p class="doom-tagline">Black steel. Blood red. The real DOOM demo &mdash; no recreation.</p>
+      <span class="doom-scorch" aria-hidden="true"></span>
+    </div>
+    <div class="doom-cabinet">
+      <div class="doom-screen-bar">
+        <p class="doom-feed"><span aria-hidden="true"></span> UAC // LIVE FEED</p>
+        <a id="doom-open" class="doom-open" href="{{DOOM_URL}}" target="_blank" rel="noopener noreferrer">
+          Open DOOM <span aria-hidden="true">&nearr;</span><span class="visually-hidden"> (opens in a new tab)</span>
+        </a>
+      </div>
+      <div id="doom-screen" class="doom-screen" aria-busy="false">
+        <iframe id="doom-frame" class="doom-frame" title="DOOM interactive game demo"
+                data-src="{{DOOM_URL}}" allow="autoplay; gamepad" allowfullscreen></iframe>
+        <div id="doom-loading" class="doom-loading" role="status" aria-live="polite" hidden>
+          <span class="doom-loader" aria-hidden="true"></span>
+          <p>Loading DOOM&hellip;</p>
+          <span>Connecting to the external demo</span>
+        </div>
+        <div id="doom-error" class="doom-error" role="alert" hidden>
+          <p>DOOM could not be loaded.</p>
+          <p>Check that the demo is running, then retry or use Open DOOM to launch it directly.</p>
+          <button id="doom-retry" class="doom-retry" type="button">Retry DOOM</button>
+        </div>
+      </div>
+      <p class="doom-help">Click inside the game to give it keyboard focus. If embedding is blocked, use Open DOOM.</p>
+    </div>
+  </section>
+
+  <div id="vertical-panels" class="grid">
     <section class="panel" aria-labelledby="checks-title">
       <h2 id="checks-title"><span aria-hidden="true">&#9989;</span> Typical release checks</h2>
       <ul id="v-checks" class="list">{{CHECKS}}</ul>
