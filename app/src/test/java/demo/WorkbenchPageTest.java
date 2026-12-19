@@ -80,6 +80,17 @@ class WorkbenchPageTest {
     }
 
     @Test
+    void rendersConfiguredDemoHeroEmojiBesideVerticalArtwork() {
+        Verticals.Vertical v = Verticals.find(Verticals.DEFAULT_ID).orElseThrow();
+        String customized = WorkbenchPage.render("🛠️");
+
+        assertTrue(html.contains("<span id=\"demo-hero-emoji\" class=\"demo-hero-emoji\">🚀</span>"));
+        assertTrue(customized.contains("<span id=\"demo-hero-emoji\" class=\"demo-hero-emoji\">🛠️</span>"));
+        assertTrue(customized.contains("id=\"v-emoji\" class=\"hero-emoji\">" + v.emoji()));
+        assertTrue(customized.contains("<svg class=\"hero-mark\""));
+    }
+
+    @Test
     void rendersVisualIdentityAndCanaryRings() {
         Verticals.Vertical v = Verticals.find(Verticals.DEFAULT_ID).orElseThrow();
         assertTrue(html.contains("id=\"v-emoji\" class=\"hero-emoji\">" + v.emoji()));
