@@ -20,14 +20,26 @@ PORT="${2:-}"
 DEV_PORT="${PORT:-8080}"
 PROD_PORT="${PORT:-8081}"
 
+# kubectl port-forward pins one pod behind the service and exits when that pod goes
+# away, which every canary promotion and rolling update does. Reconnect until Ctrl+C,
+# so an open workbench page keeps polling through a deploy.
+keep_forwarding() {
+  local ns="$1" port="$2"
+  while true; do
+    kubectl port-forward -n "$ns" svc/demo-app "$port":80 || true
+    echo "Port-forward to $ns dropped (pod replaced?); reconnecting in 2s..."
+    sleep 2
+  done
+}
+
 forward_dev() {
-  echo "Dev  → http://localhost:${DEV_PORT}  (namespace: ${DEMO_NAMESPACE})"
-  kubectl port-forward -n "$DEMO_NAMESPACE" svc/demo-app "$DEV_PORT":80
+  echo "Dev  → http://localhost:${DEV_PORT}/workbench  (namespace: ${DEMO_NAMESPACE})"
+  keep_forwarding "$DEMO_NAMESPACE" "$DEV_PORT"
 }
 
 forward_prod() {
-  echo "Prod → http://localhost:${PROD_PORT}  (namespace: ${DEMO_NAMESPACE%-dev}-prod)"
-  kubectl port-forward -n "${DEMO_NAMESPACE%-dev}-prod" svc/demo-app "$PROD_PORT":80
+  echo "Prod → http://localhost:${PROD_PORT}/workbench  (namespace: ${DEMO_NAMESPACE%-dev}-prod)"
+  keep_forwarding "${DEMO_NAMESPACE%-dev}-prod" "$PROD_PORT"
 }
 
 case "$ENV" in
@@ -40,12 +52,10 @@ case "$ENV" in
   both)
     echo "Starting port-forwards (Ctrl+C to stop both)..."
     echo ""
+    trap 'trap - INT TERM; kill 0 2>/dev/null; exit' INT TERM
     forward_dev &
-    DEV_PID=$!
     sleep 1
     forward_prod &
-    PROD_PID=$!
-    trap "kill $DEV_PID $PROD_PID 2>/dev/null; exit" INT TERM
     wait
     ;;
   *)

@@ -297,10 +297,32 @@
     ];
   }
   function pollCanary(quiet) {
+    if (quiet && lastCanary !== null) {
+      // Refresh in place. A failed poll keeps the last known phase on screen and says so,
+      // because a deploy replaces pods and briefly drops the connection.
+      fetch('/api/canary', { headers: { Accept: 'application/json' }, cache: 'no-store' })
+        .then(function (r) {
+          if (!r.ok) { throw new Error('HTTP ' + r.status); }
+          return r.json();
+        })
+        .then(function (c) {
+          lastCanary = c;
+          var body = document.getElementById('canary-body');
+          body.replaceChildren.apply(body, renderCanary(c));
+        })
+        .catch(function () {
+          var updated = document.querySelector('#canary-body .canary-updated');
+          if (updated) {
+            updated.textContent = 'Reconnecting: the last check failed (pods are being replaced?). '
+              + 'Showing the last known phase; retrying every ' + (CANARY_POLL_MS / 1000) + ' seconds.';
+          }
+        });
+      return;
+    }
     loadPanel('/api/canary', 'canary-body', 'canary status', function (c) {
       lastCanary = c;
       return renderCanary(c);
-    }, quiet && lastCanary !== null);
+    });
   }
   pollCanary(false);
   setInterval(function () {
