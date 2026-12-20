@@ -579,7 +579,7 @@ pipeline:
                               for i in $(seq 1 30); do
                                 if curl -sf "$SVC_URL/health" | grep -q '"status":"healthy"'; then
                                   echo "PASS: /health returns healthy"
-                                  curl -sf "$SVC_URL/version"
+                                  curl --retry 10 --retry-connrefused --retry-delay 2 -sf "$SVC_URL/version"
                                   echo ""
                                   printf '%s\n' \
                                     'state=stable' \
@@ -824,7 +824,7 @@ pipeline:
                               for i in $(seq 1 30); do
                                 if curl -sf "$SVC_URL/health" | grep -q '"status":"healthy"'; then
                                   echo "PASS: /health returns healthy"
-                                  curl -sf "$SVC_URL/version"
+                                  curl --retry 10 --retry-connrefused --retry-delay 2 -sf "$SVC_URL/version"
                                   echo ""
                                   echo "Smoke test passed!"
                                   exit 0
