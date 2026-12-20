@@ -198,6 +198,30 @@ Quick version:
 
 ---
 
+## Grafana canary dashboard (optional)
+
+A local Grafana in front of the in-cluster Prometheus, for showing the canary live. It's
+presentation only: Harness verifies the canary with AI Verify and its own Prometheus query, and
+never reads Grafana.
+
+```bash
+./scripts/grafana.sh install   # Helm chart grafana-community/grafana 15.5.0 in namespace grafana
+./scripts/grafana.sh open      # port-forward to http://localhost:3000 and open the dashboard
+```
+
+The **Java Demo · Canary** dashboard is the home page, and you can view it without logging in.
+Pick `java-demo-dev` or `java-demo-prod` under **Environment**. It shows canary and stable pod
+counts, the error ratio AI Verify evaluates (it fails at 5%), and requests per second, latency
+and pod uptime by track, refreshed every 10 seconds. The dashboard lives in
+`observability/grafana/dashboards/java-demo-canary.json`; rerun `install` after you edit it.
+
+The admin password is random and stays in the cluster (secret `grafana-admin`):
+`./scripts/grafana.sh password` copies it to the clipboard. `./scripts/grafana.sh uninstall`
+removes everything. It needs the Prometheus release in namespace `prometheus`
+(`prometheus-server`), the same one the `org.prometheus_local` connector reads.
+
+---
+
 ## Teardown
 
 ```bash

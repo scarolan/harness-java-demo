@@ -1,0 +1,66 @@
+# Local Grafana in front of the demo's in-cluster Prometheus (namespace prometheus).
+# Presentation only: Harness verifies canaries with AI Verify and direct Prometheus queries,
+# never with Grafana. Install, open and remove it with scripts/grafana.sh.
+
+admin:
+  # Created by scripts/grafana.sh with a random password; never committed.
+  existingSecret: grafana-admin
+  userKey: admin-user
+  passwordKey: admin-password
+
+# Anyone with the port-forward can view dashboards without logging in. It is reachable only
+# through kubectl port-forward on this Mac, never through a public endpoint.
+grafana.ini:
+  auth.anonymous:
+    enabled: true
+    org_role: Viewer
+  dashboards:
+    default_home_dashboard_path: /var/lib/grafana/dashboards/default/java-demo-canary.json
+  analytics:
+    reporting_enabled: false
+    check_for_updates: false
+  news:
+    news_feed_enabled: false
+
+persistence:
+  enabled: false
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+testFramework:
+  enabled: false
+
+datasources:
+  datasources.yaml:
+    apiVersion: 1
+    datasources:
+      - name: Prometheus
+        uid: prometheus-local
+        type: prometheus
+        access: proxy
+        url: http://prometheus-server.prometheus.svc.cluster.local
+        isDefault: true
+        jsonData:
+          timeInterval: 15s
+
+dashboardProviders:
+  dashboardproviders.yaml:
+    apiVersion: 1
+    providers:
+      - name: default
+        orgId: 1
+        folder: Harness Java Demo
+        type: file
+        disableDeletion: true
+        editable: false
+        options:
+          path: /var/lib/grafana/dashboards/default
+
+dashboardsConfigMaps:
+  default: grafana-java-demo-dashboards
