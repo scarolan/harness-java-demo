@@ -294,7 +294,7 @@ pipeline:
                       spec:
                         agentName: ca_security_analyst
     - stage:
-        name: Sign & Verify Release
+        name: Sign and Verify Release
         identifier: verify_release_dev
         description: Refuses the dev deploy unless the built image digest has a valid cosign signature and SLSA provenance
         type: Custom

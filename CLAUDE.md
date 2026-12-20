@@ -23,7 +23,7 @@ Pipeline Studio and pre-baked execution results — they never execute pipelines
 | 2a | Security Scans | SecurityTests | Grype and Semgrep in one stage, run in parallel with Supply Chain |
 | 2b | Supply Chain | CI | Coverage upload, cosign-attested SPDX SBOM, cosign-signed SLSA provenance, execution annotation |
 | 3 | AI Security Analyst | CI | Worker Agent `ca_security_analyst` reads the Security Scans findings and returns a verdict |
-| 4 | Sign & Verify Release | Custom | Cosign-sign the image by digest, then verify its signature and SLSA provenance before dev |
+| 4 | Sign and Verify Release | Custom | Cosign-sign the image by digest, then verify its signature and SLSA provenance before dev |
 | 5 | Deploy to Dev | Deployment | Native one-pod canary, HTTP checks, parallel Prometheus and AI Verify, promotion, smoke test, and the dev-only Resilience probe |
 | 6 | Approve for Production | Approval | Manual approval gate (OPA-enforced) |
 | 7 | Verify Release for Prod | Custom | Verify signature and provenance again after approval and before prod |

@@ -12,7 +12,7 @@ smoke testing, and human-in-the-loop approvals.
   - `Build and Test`: Compiles and tests via Maven, builds container image, and pushes to Harness Artifact Registry.
   - `Security Scans`: Groups Grype and Semgrep in one stage, in parallel with Supply Chain.
   - `Supply Chain`: Generates a cosign-attested SPDX SBOM with Syft and cosign-signed SLSA provenance for the image digest, uploads JaCoCo coverage even on build-cache hits, and publishes a useful execution annotation.
-  - `Sign & Verify Release`: Cosign-signs the image by digest, then verifies its signature and SLSA provenance before dev.
+  - `Sign and Verify Release`: Cosign-signs the image by digest, then verifies its signature and SLSA provenance before dev.
   - `Verify Release for Dev` / `Verify Release for Prod`: Verify the digest's cosign signature and SLSA provenance and stop the pipeline before each deploy if either fails.
   - `Deploy to Dev`: Runs the native canary, HTTP checks, parallel Prometheus and AI Verify, promotion, smoke test, and the dev-only Resilience probe.
   - `Approve for Production`: Pauses for a manual human approval before proceeding.
