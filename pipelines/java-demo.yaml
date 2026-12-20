@@ -316,10 +316,10 @@ pipeline:
                         identifier: sign_image
                         spec:
                           source:
-                            type: har
+                            type: docker
                             spec:
-                              registry: docker
-                              image: harness-java-demo@<+pipeline.stages.build_and_test.spec.execution.steps.build_push.artifact_build_push.stepArtifacts.publishedImageArtifacts[0].digest>
+                              connector: org.harness_artifact_registry
+                              image: oci/docker/harness-java-demo@<+pipeline.stages.build_and_test.spec.execution.steps.build_push.artifact_build_push.stepArtifacts.publishedImageArtifacts[0].digest>
                           signing:
                             type: cosign
                             spec:
