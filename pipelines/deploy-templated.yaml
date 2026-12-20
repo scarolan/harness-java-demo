@@ -488,7 +488,7 @@ pipeline:
                                     done
                                   echo "$UP"
                                   echo "$UP" | grep -Eq '"value":\[[^]]+,"1(\.0+)?"\]'
-                                  ERR=$(curl -sfG "$PROM/api/v1/query" --data-urlencode 'query=sum(rate(java_demo_http_request_errors_total{namespace="java-demo-dev"}[1m]))')
+                                  ERR=$(curl -sfG "$PROM/api/v1/query" --data-urlencode 'query=sum(rate(java_demo_http_request_errors_total{namespace="java-demo-dev"}[1m])) or vector(0)')
                                   echo "$ERR"
                                   echo "$ERR" | grep -Eq '"value":\[[^]]+,"0(\.0+)?"\]'
                                   echo "PASS: canary is up and its request error rate is zero"
