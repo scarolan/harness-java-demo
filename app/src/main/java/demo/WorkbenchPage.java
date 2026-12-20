@@ -94,7 +94,7 @@ public class WorkbenchPage {
 <body data-skin="{{DEFAULT_SKIN}}">
 <a class="skip-link" href="#main">Skip to content</a>
 <header class="topbar">
-  <a class="home-link" href="/">&larr; Java Demo</a>
+  <a class="home-link" href="/about">&larr; Java Demo</a>
   <div class="skins">
     <label for="skin-select">Vertical skin</label>
     <select id="skin-select" name="skin">

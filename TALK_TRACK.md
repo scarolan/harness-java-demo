@@ -76,6 +76,7 @@ Show:
 
 1. The merged build and image push
 2. Deployment to `java-demo-dev` with the native canary, Prometheus and AI Verify, its smoke test, and the dev-only Resilience health probe
+   - Keep the workbench open on its Canary panel (http://localhost:8080). It polls every 5 seconds, so without a reload the rings go from a short sweep (starting) to a segmented sweep (verifying) to a near-full sweep (promoting), then settle to stable. A failed verification turns them red (rolled back). Each phase is the pipeline's own status, written to a ConfigMap, not simulated traffic. Restart `./scripts/port-forward.sh` if the forward drops when pods change.
    - Optional: switch to the Grafana tab while the canary runs. The orange canary line appears beside stable, the error ratio stays under the 5% line AI Verify enforces, and the canary pod leaves once Harness promotes.
 3. The OPA-enforced **Approve for Production** stage
 4. Human approval, production deployment, and its smoke test
