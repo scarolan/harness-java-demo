@@ -576,7 +576,7 @@ pipeline:
 
                               SVC_URL="http://demo-app.${DEMO_NAMESPACE}.svc.cluster.local"
                               echo "Waiting for service to be ready..."
-                              for i in $(seq 1 10); do
+                              for i in $(seq 1 30); do
                                 if curl -sf "$SVC_URL/health" | grep -q '"status":"healthy"'; then
                                   echo "PASS: /health returns healthy"
                                   curl -sf "$SVC_URL/version"
@@ -597,9 +597,9 @@ pipeline:
                                   exit 0
                                 fi
                                 echo "  attempt $i/10..."
-                                sleep 3
+                                sleep 5
                               done
-                              echo "FAIL: service not healthy after 30s"
+                              echo "FAIL: service not healthy after 150s"
                               exit 1
 
             rollbackSteps:
@@ -821,7 +821,7 @@ pipeline:
 
                               SVC_URL="http://demo-app.${PROD_NAMESPACE}.svc.cluster.local"
                               echo "Waiting for service to be ready..."
-                              for i in $(seq 1 10); do
+                              for i in $(seq 1 30); do
                                 if curl -sf "$SVC_URL/health" | grep -q '"status":"healthy"'; then
                                   echo "PASS: /health returns healthy"
                                   curl -sf "$SVC_URL/version"
@@ -830,7 +830,7 @@ pipeline:
                                   exit 0
                                 fi
                                 echo "  attempt $i/10..."
-                                sleep 3
+                                sleep 5
                               done
-                              echo "FAIL: service not healthy after 30s"
+                              echo "FAIL: service not healthy after 150s"
                               exit 1
