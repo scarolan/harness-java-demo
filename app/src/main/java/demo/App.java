@@ -29,7 +29,8 @@ public class App {
                     ctx.contentType(PrometheusMetrics.CONTENT_TYPE);
                     ctx.result(metrics.scrape());
                 })
-                .get("/", ctx -> {
+                .get("/", ctx -> ctx.redirect("/workbench"))
+                .get("/about", ctx -> {
                     ctx.contentType("text/html");
                     ctx.result(IndexPage.render());
                 })

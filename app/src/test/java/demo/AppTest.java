@@ -42,9 +42,21 @@ class AppTest {
     }
 
     @Test
-    void testIndexEndpoint() throws Exception {
+    void rootRedirectsToTheWorkbench() throws Exception {
         HttpRequest request = HttpRequest.newBuilder()
             .uri(URI.create("http://localhost:" + port + "/"))
+            .GET()
+            .build();
+        HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+
+        assertEquals(302, response.statusCode());
+        assertEquals("/workbench", response.headers().firstValue("Location").orElse(""));
+    }
+
+    @Test
+    void testIndexEndpoint() throws Exception {
+        HttpRequest request = HttpRequest.newBuilder()
+            .uri(URI.create("http://localhost:" + port + "/about"))
             .GET()
             .build();
         HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());

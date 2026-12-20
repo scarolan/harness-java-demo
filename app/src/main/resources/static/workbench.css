@@ -152,8 +152,10 @@ main:focus { outline: none; }
 .detail { margin-top: 0.75rem; color: var(--muted); font-size: 0.9rem; max-width: 95ch; }
 .panel-body { min-height: 4rem; }
 
-/* Canary rings: a real status display. Stable = solid rings and one steady pulse.
-   Active (if a deployment ever reports it) = segmented rotating sweep.
+/* Canary rings: a real status display, polled from /api/canary while the page is open.
+   Stable = solid rings and one steady pulse. Active = segmented rotating sweep, by phase:
+   starting = short sweep, verifying = segmented sweep, promoting = near-full fast sweep.
+   Rolled back = critical-red rings, no sweep.
    The rings never stand for traffic volume or request counts. */
 .canary-layout { display: flex; flex-wrap: wrap; gap: 1.75rem; align-items: center; min-width: 0; }
 .canary-layout > * { min-width: 0; max-width: 100%; }
@@ -168,6 +170,12 @@ main:focus { outline: none; }
 .canary-rings[data-state="active"] .ring-sweep { opacity: 1; animation: ring-spin 2.4s linear infinite; }
 .canary-rings[data-state="active"] .ring-pulse { animation-duration: 1.4s; }
 .canary-rings[data-state="active"] .ring-outer { opacity: 0.9; }
+.canary-rings[data-phase="starting"] .ring-sweep { stroke-dasharray: 24 353; }
+.canary-rings[data-phase="promoting"] .ring-sweep { stroke-dasharray: 280 97; animation-duration: 1.4s; }
+.canary-rings[data-state="failed"] .ring-outer,
+.canary-rings[data-state="failed"] .ring-mid,
+.canary-rings[data-state="failed"] .ring-pulse { stroke: #dc3c3d; }
+.canary-rings[data-state="failed"] .core { fill: #dc3c3d; }
 .canary-rings[data-state="loading"] .ring-pulse { animation-duration: 1.6s; }
 .canary-rings[data-state="error"] .ring-outer,
 .canary-rings[data-state="error"] .ring-mid { stroke: var(--muted); stroke-dasharray: 3 6; }
@@ -175,6 +183,7 @@ main:focus { outline: none; }
 .canary-rings[data-state="error"] .core { fill: var(--muted); }
 .canary-copy { flex: 1 1 260px; min-width: 0; }
 .canary-caption { margin-top: 0.6rem; font-size: 0.8rem; color: var(--muted); text-align: center; }
+.canary-updated { margin-top: 0.5rem; font-size: 0.8rem; color: var(--muted); }
 @keyframes ring-pulse {
   0% { transform: scale(0.55); opacity: 0.9; }
   80% { opacity: 0.05; }

@@ -16,9 +16,11 @@ import java.util.Set;
 /** Live release strategy status supplied by the deployment pipeline through a ConfigMap. */
 public class Canary {
     private static final Path STATUS_FILE = Path.of("/etc/demo/canary/status.properties");
-    private static final Set<String> ACTIVE_STATES = Set.of("active", "progressing", "in_progress", "verifying");
-    private static final String STABLE_MESSAGE = "No canary is in progress. Deployments use a rolling update, "
-        + "and this app does not measure or simulate canary traffic splits.";
+    /** States the pipeline writes while a canary pod exists: starting, verifying, then promoting. */
+    private static final Set<String> ACTIVE_STATES =
+        Set.of("canary", "active", "progressing", "in_progress", "verifying", "promoting");
+    private static final String STABLE_MESSAGE = "No canary is in progress. The pipeline reports each canary "
+        + "phase here; this app does not measure or simulate canary traffic splits.";
 
     public static Map<String, Object> status() {
         return status(STATUS_FILE);
@@ -41,6 +43,7 @@ public class Canary {
         Map<String, Object> status = new LinkedHashMap<>();
         status.put("strategy", value(properties, "strategy", "rolling"));
         status.put("state", state);
+        status.put("phase", phase(state));
         status.put("canary_active", active);
         status.put("stable_version", value(properties, "stableVersion", HostInfo.getVersion()));
         status.put("canary_version", value(properties, "canaryVersion", null));
@@ -56,6 +59,7 @@ public class Canary {
         Map<String, Object> status = new LinkedHashMap<>();
         status.put("strategy", "rolling");
         status.put("state", "stable");
+        status.put("phase", "stable");
         status.put("canary_active", false);
         status.put("stable_version", HostInfo.getVersion());
         status.put("canary_version", null);
@@ -65,6 +69,17 @@ public class Canary {
         status.put("message", STABLE_MESSAGE);
         status.put("detail", STABLE_MESSAGE);
         return status;
+    }
+
+    /** The panel's phase for a pipeline state: starting, verifying, promoting, rolled_back or stable. */
+    static String phase(String state) {
+        return switch (state.toLowerCase(Locale.ROOT)) {
+            case "canary" -> "starting";
+            case "active", "progressing", "in_progress", "verifying" -> "verifying";
+            case "promoting" -> "promoting";
+            case "failed", "rolled_back", "rolling_back" -> "rolled_back";
+            default -> "stable";
+        };
     }
 
     private static String value(Properties properties, String key, String fallback) {

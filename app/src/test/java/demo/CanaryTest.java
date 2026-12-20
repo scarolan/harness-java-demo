@@ -89,8 +89,27 @@ class CanaryTest {
             """);
         Map<String, Object> status = Canary.status(statusFile);
         assertEquals(false, status.get("canary_active"));
+        assertEquals("rolled_back", status.get("phase"));
         assertNull(status.get("canary_version"));
         assertEquals("FAILED", status.get("verification"));
+    }
+
+    @Test
+    void everyStateThePipelineWritesWhileACanaryPodExistsIsActive() throws Exception {
+        Path statusFile = tempDir.resolve("status.properties");
+        Map<String, String> phases = Map.of(
+            "canary", "starting",
+            "verifying", "verifying",
+            "promoting", "promoting");
+        for (var entry : phases.entrySet()) {
+            Files.writeString(statusFile, "state=" + entry.getKey() + "\nstrategy=canary\n");
+            Map<String, Object> status = Canary.status(statusFile);
+            assertEquals(true, status.get("canary_active"), entry.getKey() + " should be active");
+            assertEquals(entry.getValue(), status.get("phase"), entry.getKey());
+        }
+        Files.writeString(statusFile, "state=stable\nstrategy=canary\n");
+        assertEquals("stable", Canary.status(statusFile).get("phase"));
+        assertEquals("stable", Canary.status(tempDir.resolve("missing.properties")).get("phase"));
     }
 
     @Test

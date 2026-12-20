@@ -26,8 +26,8 @@ forward_dev() {
 }
 
 forward_prod() {
-  echo "Prod → http://localhost:${PROD_PORT}  (namespace: ${DEMO_NAMESPACE}-prod)"
-  kubectl port-forward -n "${DEMO_NAMESPACE}-prod" svc/demo-app "$PROD_PORT":80
+  echo "Prod → http://localhost:${PROD_PORT}  (namespace: ${DEMO_NAMESPACE%-dev}-prod)"
+  kubectl port-forward -n "${DEMO_NAMESPACE%-dev}-prod" svc/demo-app "$PROD_PORT":80
 }
 
 case "$ENV" in

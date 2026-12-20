@@ -187,28 +187,38 @@
     return p;
   }
 
-  function setRingState(state, label) {
+  var PHASES = {
+    starting: { ring: 'active', label: 'Canary starting', caption: 'Canary pod starting: short sweep' },
+    verifying: { ring: 'active', label: 'Canary verifying', caption: 'Verifying: HTTP checks, Prometheus and AI Verify' },
+    promoting: { ring: 'active', label: 'Canary promoting', caption: 'Verification passed: promoting to stable' },
+    rolled_back: { ring: 'failed', label: 'Canary rolled back', caption: 'Verification failed: canary rolled back' },
+    stable: { ring: 'stable', label: 'Stable: no canary in progress', caption: 'Stable: no canary in progress' }
+  };
+
+  function setRingState(state, label, phase) {
     var rings = document.querySelector('.canary-rings');
     if (!rings) { return; }
     rings.setAttribute('data-state', state);
+    if (phase) { rings.setAttribute('data-phase', phase); } else { rings.removeAttribute('data-phase'); }
     rings.querySelector('title').textContent = label;
     rings.setAttribute('aria-label', label);
     var caption = document.querySelector('.canary-caption');
     if (caption) {
-      caption.textContent = {
+      var p = phase && PHASES[phase];
+      caption.textContent = p ? p.caption + '. Status only, not a traffic chart' : ({
         loading: 'Loading status rings',
-        stable: 'Stable rings: no canary in progress. Status only, not a traffic chart',
-        active: 'Canary active: sweeping ring. Status only, not a traffic chart',
         error: 'Status unavailable. Rings are decorative, not a traffic chart'
-      }[state] || 'Status rings, not a traffic chart';
+      }[state] || 'Status rings, not a traffic chart');
     }
   }
 
-  function loadPanel(url, bodyId, what, render) {
+  function loadPanel(url, bodyId, what, render, quiet) {
     var body = document.getElementById(bodyId);
-    body.setAttribute('aria-busy', 'true');
-    if (bodyId === 'canary-body') { setRingState('loading', 'Canary status loading'); }
-    fetch(url, { headers: { Accept: 'application/json' } })
+    if (!quiet) {
+      body.setAttribute('aria-busy', 'true');
+      if (bodyId === 'canary-body') { setRingState('loading', 'Canary status loading'); }
+    }
+    return fetch(url, { headers: { Accept: 'application/json' }, cache: 'no-store' })
       .then(function (r) {
         if (!r.ok) { throw new Error('HTTP ' + r.status); }
         return r.json();
@@ -261,19 +271,39 @@
     ];
   });
 
-  loadPanel('/api/canary', 'canary-body', 'canary status', function (c) {
-    setRingState(c.canary_active ? 'active' : 'stable',
-      c.canary_active ? 'Canary active' : 'Stable: no canary in progress');
+  // The canary panel polls, so it animates on its own while Harness runs the canary:
+  // the pipeline writes each phase to a ConfigMap and /api/canary reads it on every request.
+  var CANARY_POLL_MS = 5000;
+  var lastCanary = null;
+  function renderCanary(c) {
+    var phase = PHASES[c.phase] ? c.phase : (c.canary_active ? 'verifying' : 'stable');
+    var p = PHASES[phase];
+    setRingState(p.ring, p.label, phase);
+    var updated = document.createElement('p');
+    updated.className = 'canary-updated';
+    updated.textContent = 'Live: refreshes every ' + (CANARY_POLL_MS / 1000) + ' seconds. Last checked '
+      + new Date().toLocaleTimeString() + '.';
     return [
       facts([
-        ['State', c.state, true],
+        ['Phase', p.label, true],
         ['Strategy', c.strategy],
         ['Stable version', c.stable_version],
         ['Canary version', c.canary_version || 'None'],
         ['Traffic', c.traffic || (c.traffic_measured ? 'Measured' : 'Not measured')],
         ['Verification', c.verification || 'not_reported', true]
       ]),
-      detail(c.message || c.detail)
+      detail(c.message || c.detail),
+      updated
     ];
-  });
+  }
+  function pollCanary(quiet) {
+    loadPanel('/api/canary', 'canary-body', 'canary status', function (c) {
+      lastCanary = c;
+      return renderCanary(c);
+    }, quiet && lastCanary !== null);
+  }
+  pollCanary(false);
+  setInterval(function () {
+    if (!document.hidden) { pollCanary(true); }
+  }, CANARY_POLL_MS);
 })();
