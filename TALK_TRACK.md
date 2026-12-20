@@ -22,6 +22,7 @@ Change one visible property → fix the vulnerability Trivy finds → let Harnes
 - Prepare the intended Commons Text 1.9 fixture or its recorded Trivy evidence. The vulnerable fixture is an inventory match, not an exploit demonstration.
 - Check the GitHub triggers, local delegate, Kubernetes cluster, and recorded fallback runs.
 - To show the bonus skin, start `./scripts/doom-port-forward.sh` for `java-demo-dev` (or pass `java-demo-prod`) and keep it running. Doom is a separate existing demo service, not a workload in the Java pipeline; its ClusterIP service is preserved so the Konami Easter egg still opens the real game. `DOOM_URL` stays `http://localhost:30666` in either environment. Stop one forward before switching namespaces.
+- Optional: `./scripts/grafana.sh open` and keep the **Java Demo · Canary** dashboard on `java-demo-dev` in a second tab. It's for visuals only; Harness never reads it.
 - The release passport shows signature and provenance as **verified** only when the deploy's Verify Release stage succeeded for that image digest. Check a run deployed with that stage before claiming it; a local or older build shows `not_reported`.
 
 ## Run of show
@@ -75,6 +76,7 @@ Show:
 
 1. The merged build and image push
 2. Deployment to `java-demo-dev` with the native canary, Prometheus and AI Verify, its smoke test, and the dev-only Resilience health probe
+   - Optional: switch to the Grafana tab while the canary runs. The orange canary line appears beside stable, the error ratio stays under the 5% line AI Verify enforces, and the canary pod leaves once Harness promotes.
 3. The OPA-enforced **Approve for Production** stage
 4. Human approval, production deployment, and its smoke test
 
