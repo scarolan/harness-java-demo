@@ -9,7 +9,6 @@ trigger:
   enabled: true
   stagesToExecute:
     - build_and_test
-    - grype_scan
     - supply_chain
     - security_scan
     - ai_security_analyst

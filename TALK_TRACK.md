@@ -59,7 +59,7 @@ Follow the PR checks into the successful verification run and show:
 
 - **Build and Test:** Maven results and Test Intelligence when useful
 - **Coverage:** project and patch coverage; this work reported **91.2% project** and **94.1% patch**
-- **Grype Scan:** the new image scan, with Grype and Trivy findings grouped and de-duplicated by STO rather than presented as duplicate work
+- **Security Scans:** the new image scan, with Grype and Trivy findings grouped and de-duplicated by STO rather than presented as duplicate work
 - **Supply Chain:** image digest, **Download SBOM**, SBOM score, and dependency risk summary
 - **AI Security Analyst:** the verdict and explanation of the separate SAST findings, with the PR status reported back to GitHub
 
@@ -74,7 +74,7 @@ After reviewing the checks, mark the draft ready and merge it as a human decisio
 Show:
 
 1. The merged build and image push
-2. Deployment to `java-demo-dev`, its smoke test, and the dev-only Resilience health probe
+2. Deployment to `java-demo-dev` with the native canary, Prometheus and AI Verify, its smoke test, and the dev-only Resilience health probe
 3. The OPA-enforced **Approve for Production** stage
 4. Human approval, production deployment, and its smoke test
 

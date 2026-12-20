@@ -62,183 +62,221 @@ pipeline:
                           name: ${IMAGE_PATH}
                           domain: scdemo.harness.io
 
-    - stage:
-        name: Grype Scan
-        identifier: grype_scan
-        description: Overlapping container findings for STO grouping and de-duplication; Trivy remains the critical gate
-        type: SecurityTests
-        spec:
-          cloneCodebase: false
-          infrastructure:
-            type: KubernetesDirect
-            spec:
-              connectorRef: org.k8s_local
-              namespace: harness-ci
-              automountServiceAccountToken: true
-              os: Linux
-          execution:
-            steps:
-              - step:
-                  name: Grype Scan
-                  identifier: grype_container_scan
-                  type: Grype
-                  spec:
-                    mode: orchestration
-                    config: default
-                    target:
-                      type: container
-                      detection: manual
-                      name: java_demo
-                      variant: <+pipeline.sequenceId>
-                    advanced:
-                      log:
-                        level: info
-                      fail_on_severity: none
-                    privileged: true
-                    image:
-                      type: docker_v2
-                      name: oci/docker/harness-java-demo
-                      domain: scdemo.harness.io
-                      tag: build-<+pipeline.sequenceId>
-                      access_id: harness
-                      access_token: <+secrets.getValue("org.harness_pat")>
-                  timeout: 10m
-    - stage:
-        name: Supply Chain
-        identifier: supply_chain
-        description: Generate and publish the image SBOM so the execution's Supply Chain tab has dependency evidence
-        type: CI
-        spec:
-          cloneCodebase: true
-          variables:
-            - name: CI_ENABLE_HARNESS_ANNOTATIONS
-              type: String
-              value: "true"
-            - name: PIPE_HARNESS_ANNOTATIONS
-              type: String
-              value: "true"
-          platform:
-            os: Linux
-            arch: Arm64
-          runtime:
-            type: Cloud
-            spec: {}
-          execution:
-            steps:
-              - step:
-                  name: Generate Coverage
-                  identifier: generate_coverage
-                  type: Run
-                  spec:
-                    connectorRef: org.dockerhub_public
-                    image: maven:3.9-eclipse-temurin-25
-                    shell: Sh
-                    command: |-
-                      # Build Intelligence can restore Build and Test without producing JaCoCo output.
-                      # Run the small suite here too so the execution always has a coverage report.
-                      mvn -B -f app/pom.xml -Dmaven.build.cache.enabled=false test jacoco:report
-                      test -f app/target/site/jacoco/jacoco.xml
-                      hcli cov upload --file=app/target/site/jacoco/jacoco.xml
-                  timeout: 10m
-              - step:
-                  type: SscaOrchestration
-                  name: Generate SBOM
-                  identifier: sbom
-                  spec:
-                    mode: generation
-                    tool:
-                      type: Syft
-                      spec:
-                        format: spdx-json
-                    source:
-                      type: har
-                      spec:
-                        registry: docker
-                        image: harness-java-demo:build-<+pipeline.sequenceId>
-                    attestation:
-                      type: cosign
-                      spec:
-                        privateKey: org.cosign_private_key
-                        password: org.cosign_password
-                  timeout: 10m
-              - step:
-                  type: provenance
-                  name: SLSA provenance
-                  identifier: slsa_provenance
-                  spec:
-                    source:
-                      type: har
-                      spec:
-                        registry: docker
-                        image: harness-java-demo:build-<+pipeline.sequenceId>
-                        digest: <+pipeline.stages.build_and_test.spec.execution.steps.build_push.artifact_build_push.stepArtifacts.publishedImageArtifacts[0].digest>
-                    attestation:
-                      type: cosign
-                      spec:
-                        private_key: org.cosign_private_key
-                        password: org.cosign_password
-                  timeout: 10m
-              - step:
-                  name: Publish Build Annotation
-                  identifier: publish_build_annotation
-                  type: Run
-                  spec:
-                    shell: Bash
-                    envVariables:
-                      CI_ENABLE_HARNESS_ANNOTATIONS: "true"
-                      PIPE_HARNESS_ANNOTATIONS: "true"
-                    command: |-
-                      COMMIT_SHA="<+codebase.commitSha>"
-                      BRANCH="<+codebase.branch>"
-                      PR_NUMBER="<+codebase.prNumber>"
-                      DIGEST="<+pipeline.stages.build_and_test.spec.execution.steps.build_push.artifact_build_push.stepArtifacts.publishedImageArtifacts[0].digest>"
-                      SBOM_NAME="<+pipeline.stages.supply_chain.spec.execution.steps.sbom.artifact_sbom.stepArtifacts.publishedSbomArtifacts[0].sbomName>"
-                      {
-                        echo "## Java build and supply chain"
-                        echo
-                        echo "- **Execution:** #<+pipeline.sequenceId>"
-                        echo "- **Repository:** [scarolan/harness-java-demo](https://github.com/scarolan/harness-java-demo)"
-                        echo "- **Branch:** \`$BRANCH\`"
-                        case "$COMMIT_SHA" in
-                          ""|"<"*) ;;
-                          *) echo "- **Commit:** [\`${COMMIT_SHA:0:12}\`](https://github.com/scarolan/harness-java-demo/commit/$COMMIT_SHA)" ;;
-                        esac
-                        case "$PR_NUMBER" in
-                          ""|"<"*|null) ;;
-                          *) echo "- **Pull request:** [#$PR_NUMBER](https://github.com/scarolan/harness-java-demo/pull/$PR_NUMBER)" ;;
-                        esac
-                        echo "- **Image:** \`scdemo.harness.io/oci/docker/harness-java-demo:build-<+pipeline.sequenceId>\`"
-                        echo "- **Digest:** \`$DIGEST\`"
-                        echo "- **SBOM:** \`$SBOM_NAME\` (SPDX JSON, generated by Syft)"
-                        echo "- **Tests:** JUnit results uploaded by the Build and Test stage"
-                      } > /tmp/java-demo-annotation.md
-                      cat /tmp/java-demo-annotation.md
-                      hcli annotate --context "java-build-and-supply-chain" --summary-file /tmp/java-demo-annotation.md --style SUCCESS --priority 1
-                  timeout: 2m
-    - stage:
-        name: Security Scan
-        identifier: security_scan
-        description: Semgrep SAST scan; exports FINDINGS_SUMMARY and FINDINGS_COUNT for the AI Security Analyst
-        template:
-          templateRef: org.demo_security_scan
-          versionLabel: v1
-          templateInputs:
+    - parallel:
+        - stage:
+            name: Security Scans
+            identifier: security_scan
+            description: Grype and Semgrep in one stage; Trivy remains in Build and Test, and the AI analyst reads run_semgrep outputs here
             type: SecurityTests
             spec:
+              cloneCodebase: true
               infrastructure:
                 type: KubernetesDirect
                 spec:
-                  connectorRef: ${K8S_CONNECTOR}
+                  connectorRef: org.k8s_local
+                  namespace: harness-ci
+                  automountServiceAccountToken: true
+                  os: Linux
               execution:
                 steps:
                   - step:
+                      name: Grype Scan
+                      identifier: grype_container_scan
+                      type: Grype
+                      spec:
+                        mode: orchestration
+                        config: default
+                        target:
+                          type: container
+                          detection: manual
+                          name: java_demo
+                          variant: <+pipeline.sequenceId>
+                        advanced:
+                          log:
+                            level: info
+                          fail_on_severity: none
+                        privileged: true
+                        image:
+                          type: docker_v2
+                          name: oci/docker/harness-java-demo
+                          domain: scdemo.harness.io
+                          tag: build-<+pipeline.sequenceId>
+                          access_id: harness
+                          access_token: <+secrets.getValue("org.harness_pat")>
+                      timeout: 10m
+                  - step:
+                      name: Run Semgrep
+                      identifier: run_semgrep
+                      type: Run
+                      spec:
+                        connectorRef: org.dockerhub_public
+                        image: semgrep/semgrep:latest
+                        shell: Sh
+                        command: |
+                          semgrep scan --config /harness/.semgrep.yml --metrics off --sarif --output /harness/semgrep.sarif /harness/app
+                          echo "SARIF output:"
+                          python3 -c "
+                          import json
+                          with open('/harness/semgrep.sarif') as f:
+                              d = json.load(f)
+                          rules = {r['id']: r for r in d.get('runs',[{}])[0].get('tool',{}).get('driver',{}).get('rules',[])}
+                          results = d.get('runs',[{}])[0].get('results',[])
+                          print(f'Rules: {len(rules)}')
+                          print(f'Results: {len(results)}')
+                          findings = []
+                          for r in results:
+                              rid = r.get('ruleId','unknown')
+                              msg = r.get('message',{}).get('text','')
+                              rule = rules.get(rid,{})
+                              lvl = (r.get('level') or rule.get('defaultConfiguration',{}).get('level','warning')).upper()
+                              locs = r.get('locations',[])
+                              phys = locs[0].get('physicalLocation',{}) if locs else {}
+                              uri = phys.get('artifactLocation',{}).get('uri','unknown')
+                              line = phys.get('region',{}).get('startLine','?')
+                              help_text = rule.get('help',{}).get('text','')
+                              findings.append(f'[{lvl}] {rid} at {uri}:{line} -- {msg}')
+                              if help_text:
+                                  findings.append(f'    Help: {help_text[:200]}')
+                          summary = chr(10).join(findings)
+                          with open('/tmp/findings_summary', 'w') as f:
+                              f.write(summary.replace(chr(10), ' | '))
+                          with open('/tmp/findings_count', 'w') as f:
+                              f.write(str(len(results)))
+                          "
+                          FINDINGS_SUMMARY="$(cat /tmp/findings_summary)"
+                          FINDINGS_COUNT="$(cat /tmp/findings_count)"
+                        outputVariables:
+                          - name: FINDINGS_SUMMARY
+                          - name: FINDINGS_COUNT
+                  - step:
+                      name: SAST Scan
                       identifier: sast_scan
                       type: Semgrep
                       spec:
+                        mode: ingestion
+                        config: default
                         target:
                           type: repository
                           name: harness_java_demo
-
+                          variant: <+codebase.branch>
+                        ingestion:
+                          file: /harness/semgrep.sarif
+                        advanced:
+                          log:
+                            level: info
+                          fail_on_severity: critical
+        - stage:
+            name: Supply Chain
+            identifier: supply_chain
+            description: Generate and publish the image SBOM so the execution's Supply Chain tab has dependency evidence
+            type: CI
+            spec:
+              cloneCodebase: true
+              variables:
+                - name: CI_ENABLE_HARNESS_ANNOTATIONS
+                  type: String
+                  value: "true"
+                - name: PIPE_HARNESS_ANNOTATIONS
+                  type: String
+                  value: "true"
+              platform:
+                os: Linux
+                arch: Arm64
+              runtime:
+                type: Cloud
+                spec: {}
+              execution:
+                steps:
+                  - step:
+                      name: Generate Coverage
+                      identifier: generate_coverage
+                      type: Run
+                      spec:
+                        connectorRef: org.dockerhub_public
+                        image: maven:3.9-eclipse-temurin-25
+                        shell: Sh
+                        command: |-
+                          # Build Intelligence can restore Build and Test without producing JaCoCo output.
+                          # Run the small suite here too so the execution always has a coverage report.
+                          mvn -B -f app/pom.xml -Dmaven.build.cache.enabled=false test jacoco:report
+                          test -f app/target/site/jacoco/jacoco.xml
+                          hcli cov upload --file=app/target/site/jacoco/jacoco.xml
+                      timeout: 10m
+                  - step:
+                      type: SscaOrchestration
+                      name: Generate SBOM
+                      identifier: sbom
+                      spec:
+                        mode: generation
+                        tool:
+                          type: Syft
+                          spec:
+                            format: spdx-json
+                        source:
+                          type: har
+                          spec:
+                            registry: docker
+                            image: harness-java-demo:build-<+pipeline.sequenceId>
+                        attestation:
+                          type: cosign
+                          spec:
+                            privateKey: org.cosign_private_key
+                            password: org.cosign_password
+                      timeout: 10m
+                  - step:
+                      type: provenance
+                      name: SLSA provenance
+                      identifier: slsa_provenance
+                      spec:
+                        source:
+                          type: har
+                          spec:
+                            registry: docker
+                            image: harness-java-demo:build-<+pipeline.sequenceId>
+                            digest: <+pipeline.stages.build_and_test.spec.execution.steps.build_push.artifact_build_push.stepArtifacts.publishedImageArtifacts[0].digest>
+                        attestation:
+                          type: cosign
+                          spec:
+                            private_key: org.cosign_private_key
+                            password: org.cosign_password
+                      timeout: 10m
+                  - step:
+                      name: Publish Build Annotation
+                      identifier: publish_build_annotation
+                      type: Run
+                      spec:
+                        shell: Bash
+                        envVariables:
+                          CI_ENABLE_HARNESS_ANNOTATIONS: "true"
+                          PIPE_HARNESS_ANNOTATIONS: "true"
+                        command: |-
+                          COMMIT_SHA="<+codebase.commitSha>"
+                          BRANCH="<+codebase.branch>"
+                          PR_NUMBER="<+codebase.prNumber>"
+                          DIGEST="<+pipeline.stages.build_and_test.spec.execution.steps.build_push.artifact_build_push.stepArtifacts.publishedImageArtifacts[0].digest>"
+                          SBOM_NAME="<+pipeline.stages.supply_chain.spec.execution.steps.sbom.artifact_sbom.stepArtifacts.publishedSbomArtifacts[0].sbomName>"
+                          {
+                            echo "## Java build and supply chain"
+                            echo
+                            echo "- **Execution:** #<+pipeline.sequenceId>"
+                            echo "- **Repository:** [scarolan/harness-java-demo](https://github.com/scarolan/harness-java-demo)"
+                            echo "- **Branch:** \`$BRANCH\`"
+                            case "$COMMIT_SHA" in
+                              ""|"<"*) ;;
+                              *) echo "- **Commit:** [\`${COMMIT_SHA:0:12}\`](https://github.com/scarolan/harness-java-demo/commit/$COMMIT_SHA)" ;;
+                            esac
+                            case "$PR_NUMBER" in
+                              ""|"<"*|null) ;;
+                              *) echo "- **Pull request:** [#$PR_NUMBER](https://github.com/scarolan/harness-java-demo/pull/$PR_NUMBER)" ;;
+                            esac
+                            echo "- **Image:** \`scdemo.harness.io/oci/docker/harness-java-demo:build-<+pipeline.sequenceId>\`"
+                            echo "- **Digest:** \`$DIGEST\`"
+                            echo "- **SBOM:** \`$SBOM_NAME\` (SPDX JSON, generated by Syft)"
+                            echo "- **Tests:** JUnit results uploaded by the Build and Test stage"
+                          } > /tmp/java-demo-annotation.md
+                          cat /tmp/java-demo-annotation.md
+                          hcli annotate --context "java-build-and-supply-chain" --summary-file /tmp/java-demo-annotation.md --style SUCCESS --priority 1
+                      timeout: 2m
     - stage:
         name: AI Security Analyst
         identifier: ai_security_analyst
@@ -257,41 +295,7 @@ pipeline:
                       spec:
                         agentName: ca_security_analyst
     - stage:
-        name: Sign Image
-        identifier: sign_image
-        description: Cosign-signs the pushed image by digest once the AI Security Analyst has reviewed the build
-        type: SecurityTests
-        spec:
-          cloneCodebase: false
-          infrastructure:
-            type: KubernetesDirect
-            spec:
-              connectorRef: org.k8s_local
-              namespace: harness-ci
-              automountServiceAccountToken: true
-              os: Linux
-          execution:
-            steps:
-              - step:
-                  type: SscaArtifactSigning
-                  name: Sign image
-                  identifier: sign_image
-                  spec:
-                    source:
-                      type: har
-                      spec:
-                        registry: docker
-                        image: harness-java-demo@<+pipeline.stages.build_and_test.spec.execution.steps.build_push.artifact_build_push.stepArtifacts.publishedImageArtifacts[0].digest>
-                    signing:
-                      type: cosign
-                      spec:
-                        private_key: org.cosign_private_key
-                        password: org.cosign_password
-                    uploadSignature:
-                      upload: true
-                  timeout: 10m
-    - stage:
-        name: Verify Release for Dev
+        name: Sign & Verify Release
         identifier: verify_release_dev
         description: Refuses the dev deploy unless the built image digest has a valid cosign signature and SLSA provenance
         type: Custom
@@ -307,6 +311,24 @@ pipeline:
                       connectorRef: org.k8s_local
                       namespace: harness-ci
                   steps:
+                    - step:
+                        type: SscaArtifactSigning
+                        name: Sign image
+                        identifier: sign_image
+                        spec:
+                          source:
+                            type: har
+                            spec:
+                              registry: docker
+                              image: harness-java-demo@<+pipeline.stages.build_and_test.spec.execution.steps.build_push.artifact_build_push.stepArtifacts.publishedImageArtifacts[0].digest>
+                          signing:
+                            type: cosign
+                            spec:
+                              private_key: org.cosign_private_key
+                              password: org.cosign_password
+                          uploadSignature:
+                            upload: true
+                        timeout: 10m
                     - step:
                         type: SscaArtifactVerification
                         name: Verify signature
@@ -602,6 +624,16 @@ pipeline:
                               echo "FAIL: service not healthy after 150s"
                               exit 1
 
+                  - step:
+                      name: Dev Health Probe
+                      identifier: dev_health_probe
+                      type: ChaosProbe
+                      spec:
+                        identity: java-demo-dev-health
+                        kind: httpProbe
+                        duration: 30s
+                        infraReference: dev/java_demo_chaos_v2
+                      timeout: 2m
             rollbackSteps:
                   - step:
                       name: Mark canary failed
@@ -649,24 +681,6 @@ pipeline:
                 - AllErrors
               action:
                 type: StageRollback
-    - stage:
-        name: Resilience
-        identifier: resilience
-        description: Dev-only HTTP health probe through Harness Resilience Testing; never targets production
-        type: Custom
-        spec:
-          execution:
-            steps:
-              - step:
-                  name: Dev Health Probe
-                  identifier: dev_health_probe
-                  type: ChaosProbe
-                  spec:
-                    identity: java-demo-dev-health
-                    kind: httpProbe
-                    duration: 30s
-                    infraReference: dev/java_demo_chaos_v2
-                  timeout: 2m
     - stage:
         name: Approve for Production
         identifier: approve_prod
