@@ -389,15 +389,15 @@ pipeline:
                           spec:
                             script: |
                               set -euo pipefail
-                              cat > /tmp/canary-status.properties <<EOF
-                                state=canary
-                                strategy=canary
-                                stableVersion=previous
-                                canaryVersion=build-<+pipeline.sequenceId>
-                                traffic=1 canary pod
-                                verification=pending
-                                message=Canary pod starting
-                              EOF
+                              printf '%s\n' \
+                                'state=canary' \
+                                'strategy=canary' \
+                                'stableVersion=previous' \
+                                'canaryVersion=build-<+pipeline.sequenceId>' \
+                                'traffic=1 canary pod' \
+                                'verification=pending' \
+                                'message=Canary pod starting' \
+                                > /tmp/canary-status.properties
                               kubectl -n java-demo-dev create configmap demo-app-canary \
                                 --from-file=status.properties=/tmp/canary-status.properties \
                                 --dry-run=client -o yaml | kubectl apply -f -
@@ -437,15 +437,15 @@ pipeline:
                                 [ "$code" = 200 ] || { echo "FAIL: canary returned $code on $path"; exit 1; }
                               done
                               grep -q 'java_demo_up 1' /tmp/canary-response
-                              cat > /tmp/canary-status.properties <<EOF
-                                state=verifying
-                                strategy=canary
-                                stableVersion=previous
-                                canaryVersion=build-<+pipeline.sequenceId>
-                                traffic=1 canary pod
-                                verification=http_passed
-                                message=HTTP checks passed; Prometheus and AI Verify running
-                              EOF
+                              printf '%s\n' \
+                                'state=verifying' \
+                                'strategy=canary' \
+                                'stableVersion=previous' \
+                                'canaryVersion=build-<+pipeline.sequenceId>' \
+                                'traffic=1 canary pod' \
+                                'verification=http_passed' \
+                                'message=HTTP checks passed; Prometheus and AI Verify running' \
+                                > /tmp/canary-status.properties
                               kubectl -n "$NS" create configmap demo-app-canary \
                                 --from-file=status.properties=/tmp/canary-status.properties \
                                 --dry-run=client -o yaml | kubectl apply -f -
@@ -505,15 +505,15 @@ pipeline:
                           spec:
                             script: |
                               set -euo pipefail
-                              cat > /tmp/canary-status.properties <<EOF
-                                state=promoting
-                                strategy=canary
-                                stableVersion=previous
-                                canaryVersion=build-<+pipeline.sequenceId>
-                                traffic=1 canary pod
-                                verification=passed
-                                message=Canary verified by HTTP, Prometheus and AI Verify; promoting
-                              EOF
+                              printf '%s\n' \
+                                'state=promoting' \
+                                'strategy=canary' \
+                                'stableVersion=previous' \
+                                'canaryVersion=build-<+pipeline.sequenceId>' \
+                                'traffic=1 canary pod' \
+                                'verification=passed' \
+                                'message=Canary verified by HTTP, Prometheus and AI Verify; promoting' \
+                                > /tmp/canary-status.properties
                               kubectl -n java-demo-dev create configmap demo-app-canary \
                                 --from-file=status.properties=/tmp/canary-status.properties \
                                 --dry-run=client -o yaml | kubectl apply -f -
@@ -579,15 +579,15 @@ pipeline:
                                   echo "PASS: /health returns healthy"
                                   curl -sf "$SVC_URL/version"
                                   echo ""
-                                  cat > /tmp/canary-status.properties <<EOF
-                                    state=stable
-                                    strategy=canary
-                                    stableVersion=build-<+pipeline.sequenceId>
-                                    canaryVersion=
-                                    traffic=Stable
-                                    verification=passed
-                                    message=Canary verified by HTTP, Prometheus and AI Verify; promoted
-                                  EOF
+                                  printf '%s\n' \
+                                    'state=stable' \
+                                    'strategy=canary' \
+                                    'stableVersion=build-<+pipeline.sequenceId>' \
+                                    'canaryVersion=' \
+                                    'traffic=Stable' \
+                                    'verification=passed' \
+                                    'message=Canary verified by HTTP, Prometheus and AI Verify; promoted' \
+                                    > /tmp/canary-status.properties
                                   kubectl -n "$NS" create configmap demo-app-canary \
                                     --from-file=status.properties=/tmp/canary-status.properties \
                                     --dry-run=client -o yaml | kubectl apply -f -
@@ -615,15 +615,15 @@ pipeline:
                           spec:
                             script: |
                               set -euo pipefail
-                              cat > /tmp/canary-status.properties <<EOF
-                                state=failed
-                                strategy=canary
-                                stableVersion=previous
-                                canaryVersion=build-<+pipeline.sequenceId>
-                                traffic=1 canary pod
-                                verification=failed
-                                message=Canary verification failed; rolling back
-                              EOF
+                              printf '%s\n' \
+                                'state=failed' \
+                                'strategy=canary' \
+                                'stableVersion=previous' \
+                                'canaryVersion=build-<+pipeline.sequenceId>' \
+                                'traffic=1 canary pod' \
+                                'verification=failed' \
+                                'message=Canary verification failed; rolling back' \
+                                > /tmp/canary-status.properties
                               kubectl -n java-demo-dev create configmap demo-app-canary \
                                 --from-file=status.properties=/tmp/canary-status.properties \
                                 --dry-run=client -o yaml | kubectl apply -f -
