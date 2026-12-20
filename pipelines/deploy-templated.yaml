@@ -256,6 +256,8 @@ pipeline:
                       type: Agent
                       spec:
                         agentName: ca_security_analyst
+                        agentSettings:
+                          model: claude-sonnet-5-5
     - stage:
         name: Sign Image
         identifier: sign_image
