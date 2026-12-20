@@ -10,12 +10,11 @@ smoke testing, and human-in-the-loop approvals.
 - **Dockerfile**: Optimized multi-stage build using `eclipse-temurin:21`.
 - **Harness CI/CD Pipeline**:
   - `Build and Test`: Compiles and tests via Maven, builds container image, and pushes to Harness Artifact Registry.
-  - `Grype Scan`: Adds overlapping, non-blocking container findings so STO can group and de-duplicate them with Trivy.
+  - `Security Scans`: Groups Grype and Semgrep in one stage, in parallel with Supply Chain.
   - `Supply Chain`: Generates a cosign-attested SPDX SBOM with Syft and cosign-signed SLSA provenance for the image digest, uploads JaCoCo coverage even on build-cache hits, and publishes a useful execution annotation.
-  - `Sign Image`: Cosign-signs the pushed image by digest after the AI Security Analyst stage.
+  - `Sign & Verify Release`: Cosign-signs the image by digest, then verifies its signature and SLSA provenance before dev.
   - `Verify Release for Dev` / `Verify Release for Prod`: Verify the digest's cosign signature and SLSA provenance and stop the pipeline before each deploy if either fails.
-  - `Resilience`: Runs a dev-only HTTP health probe through Harness Resilience Testing after the dev deploy.
-  - `Deploy to Dev`: Rolls out the image to the `dev` namespace, waits for steady state, and runs a smoke test.
+  - `Deploy to Dev`: Runs the native canary, HTTP checks, parallel Prometheus and AI Verify, promotion, smoke test, and the dev-only Resilience probe.
   - `Approve for Production`: Pauses for a manual human approval before proceeding.
   - `Deploy to Prod`: Rolls out to the `prod` namespace after approval.
 

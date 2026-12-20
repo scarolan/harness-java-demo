@@ -15,22 +15,19 @@ Pipeline Studio and pre-baked execution results — they never execute pipelines
 
 ## The pipeline
 
-**12 stages**, most backed by org-level stage templates:
+**8 top-level stage entries**, with Security Scans and Supply Chain in parallel:
 
-| # | Stage | Type | Template | What it does |
-|---|-------|------|----------|-------------|
-| 1 | Build and Test | CI | `org.demo_build_and_test` v3 (Harness Cloud Arm64) | Maven build with Test, Build and Cache Intelligence, Docker push to HAR, Aqua Trivy critical-severity gate |
-| 2 | Grype Scan | SecurityTests | None | Grype scans the same image without failing the build, giving STO overlapping evidence for grouping and de-duplication |
-| 3 | Supply Chain | CI | None (Harness Cloud Arm64) | Generates and uploads JaCoCo coverage even on Build Intelligence cache hits, generates an SPDX SBOM with Syft and a cosign attestation, generates cosign-signed SLSA provenance for the image digest, and publishes a Markdown execution annotation |
-| 4 | Security Scan | SecurityTests | `org.demo_security_scan` v1 | Semgrep SAST scan with `.semgrep.yml`, exports findings as output variables |
-| 5 | AI Security Analyst | CI | `org.demo_ai_security_analyst` v1 (Harness Cloud) | Worker Agent `ca_security_analyst` reads the Security Scan findings and returns a risk assessment and verdict |
-| 6 | Sign Image | SecurityTests | None | `SscaArtifactSigning` cosign-signs `harness-java-demo@<digest>` with `org.cosign_private_key` and uploads the signature |
-| 7 | Verify Release for Dev | Custom | None | Step group on `org.k8s_local`/`harness-ci`: `SscaArtifactVerification` and `SlsaVerification` check the digest with `org.cosign_public_key`; a missing signature or wrong digest fails the stage and stops the deploy |
-| 8 | Deploy to Dev | Deployment | `org.demo_deploy_k8s` v1 | Rolling deploy to `java-demo-dev` namespace + smoke test |
-| 9 | Resilience | Custom | None | Dev-only `ChaosProbe` checks HTTP 200 from `demo-app.java-demo-dev.svc.cluster.local/health`; never targets production | The working setup is in `infra/chaos/`: dedicated `java_demo_chaos_v2` CD and Chaos registrations, namespace-scoped `chaos-runner` RBAC, and an HTTP probe with an explicit `probeId` |
-| 10 | Approve for Production | Approval | `org.demo_approval` v1 | Manual approval gate (OPA-enforced — can't be removed); the message shows the AI verdict and summary |
-| 11 | Verify Release for Prod | Custom | None | Same signature and provenance checks as stage 7, after approval and before the prod deploy |
-| 12 | Deploy to Prod | Deployment | `org.demo_deploy_k8s` v1 | Rolling deploy to `java-demo-prod` namespace + smoke test |
+| # | Stage | Type | What it does |
+|---|-------|------|--------------|
+| 1 | Build and Test | CI | Maven tests, JaCoCo, Docker push to HAR, Aqua Trivy critical-severity gate |
+| 2a | Security Scans | SecurityTests | Grype and Semgrep in one stage, run in parallel with Supply Chain |
+| 2b | Supply Chain | CI | Coverage upload, cosign-attested SPDX SBOM, cosign-signed SLSA provenance, execution annotation |
+| 3 | AI Security Analyst | CI | Worker Agent `ca_security_analyst` reads the Security Scans findings and returns a verdict |
+| 4 | Sign & Verify Release | Custom | Cosign-sign the image by digest, then verify its signature and SLSA provenance before dev |
+| 5 | Deploy to Dev | Deployment | Native one-pod canary, HTTP checks, parallel Prometheus and AI Verify, promotion, smoke test, and the dev-only Resilience probe |
+| 6 | Approve for Production | Approval | Manual approval gate (OPA-enforced) |
+| 7 | Verify Release for Prod | Custom | Verify signature and provenance again after approval and before prod |
+| 8 | Deploy to Prod | Deployment | Signed rolling deploy to `java-demo-prod` and smoke test |
 
 Annotations require the account feature flag `PIPE_HARNESS_ANNOTATIONS`. The pipeline stores the
 card with `hcli annotate`, but the execution API returns no annotations until that flag is on.
