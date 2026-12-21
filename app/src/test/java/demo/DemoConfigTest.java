@@ -12,8 +12,16 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class DemoConfigTest {
     @Test
-    void loadsDefaultHeroEmojiFromApplicationConfiguration() {
-        assertEquals("🚀", DemoConfig.heroEmoji());
+    void loadsHeroEmojiFromApplicationConfiguration() throws IOException {
+        // demo.heroEmoji is the value the demo changes each time, so read it from the file
+        // rather than pinning one emoji here.
+        java.util.Properties properties = new java.util.Properties();
+        try (InputStream in = DemoConfig.class.getResourceAsStream("/demo.properties")) {
+            properties.load(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8));
+        }
+        String configured = properties.getProperty("demo.heroEmoji");
+        org.junit.jupiter.api.Assertions.assertFalse(configured == null || configured.isBlank());
+        assertEquals(configured, DemoConfig.heroEmoji());
     }
 
     @Test
