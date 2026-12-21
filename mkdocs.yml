@@ -1,0 +1,8 @@
+site_name: demo-app
+site_description: ACME's customer workbench, and how it ships
+nav:
+  - Overview: index.md
+  - How a change ships: release-path.md
+  - Runbook: runbook.md
+plugins:
+  - techdocs-core
