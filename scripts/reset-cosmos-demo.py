@@ -167,7 +167,7 @@ The merge starts the normal main pipeline, but production approval is not needed
 """
         else:
             updated = add_commons_text(original)
-            title = "DO NOT MERGE YET: Commons Text remediation fixture"
+            title = "Demo fixture: Commons Text (merge after Cosmos remediation)"
             commit = "Add the Commons Text vulnerability fixture on a demo branch"
             body = f"""## Intentional before state
 
