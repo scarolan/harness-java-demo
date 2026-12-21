@@ -1,5 +1,8 @@
 # IDP catalog entry for demo-app. Git-backed: se-account-setup's idp_catalog.tf
 # registers this file in scdemo, and IDP reads it from main. Edit it here.
+# It's org-scoped like the rest of the ACME catalog: IDP requires an entity's system
+# to be in its own scope, and the customer_workbench system is org-level. The links
+# below still point into the web_apps project.
 apiVersion: harness.io/v1
 kind: Component
 type: service
@@ -7,12 +10,11 @@ identifier: demo_app
 name: demo-app
 owner: group:account/team_customer_experience
 orgIdentifier: acme_corp
-projectIdentifier: web_apps
 spec:
   lifecycle: production
   system: system:account.acme_corp/customer_workbench
   providesApis:
-    - api:account.acme_corp.web_apps/workbench_api
+    - api:account.acme_corp/workbench_api
   consumesApis:
     - api:account.acme_corp/notification_events
   dependsOn:
