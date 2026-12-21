@@ -18,9 +18,17 @@ Change one visible property → fix the vulnerability Trivy finds → let Harnes
 
 ## Before the demo
 
-- Prepare a Cosmos workspace for `scarolan/harness-java-demo` with Java 25 and Maven.
-- Prepare the intended Commons Text 1.9 fixture or its recorded Trivy evidence. The vulnerable fixture is an inventory match, not an exploit demonstration.
-- Check the GitHub triggers, local delegate, Kubernetes cluster, and recorded fallback runs.
+**Weekly reset (about 45 minutes, mostly waiting).** Run it after every demo, and once a week as a health check.
+
+1. `rdctl start` if Rancher Desktop is down, then wait for the `se-delegate` pod in `harness-delegate-ng`.
+2. `scripts/reset-cosmos-demo.py --status` shows the state and the next step.
+3. `scripts/reset-cosmos-demo.py` opens a green cleanup PR that removes Commons Text from `main`. Merge it when green. The merge runs the full pipeline: approve production so prod matches `main`.
+4. `scripts/reset-cosmos-demo.py` again recreates `demo/commons-text-vulnerability` (Commons Text **1.9**) and its evidence PR into `main`. Wait for that PR's Trivy finding to go red, then leave the PR open.
+5. `./scripts/port-forward.sh both` and open http://localhost:8080/workbench (dev) and http://localhost:8081/workbench (prod).
+
+The Cosmos experts are **Java App Builder** (environment `java-workbench`) for the UI change and **Java Vulnerability Remediator** (`java-remediation`) for the fix. Both use `scarolan/harness-java-demo`.
+
+The vulnerable fixture is an inventory match, not an exploit demonstration.
 - To show the bonus skin, start `./scripts/doom-port-forward.sh` for `java-demo-dev` (or pass `java-demo-prod`) and keep it running. Doom is a separate existing demo service, not a workload in the Java pipeline; its ClusterIP service is preserved so the Konami Easter egg still opens the real game. `DOOM_URL` stays `http://localhost:30666` in either environment. Stop one forward before switching namespaces.
 - Optional: `./scripts/grafana.sh open` and keep the **Java Demo · Canary** dashboard on `java-demo-dev` in a second tab. It's for visuals only; Harness never reads it.
 - The release passport shows signature and provenance as **verified** only when the deploy's Verify Release stage succeeded for that image digest. Check a run deployed with that stage before claiming it; a local or older build shows `not_reported`.
@@ -29,14 +37,15 @@ Change one visible property → fix the vulnerability Trivy finds → let Harnes
 
 ### 1. Start with a harmless Cosmos change (2 min)
 
-In the Cosmos workspace, change only `demo.heroEmoji` in
-`app/src/main/resources/demo.properties` (default: 🚀). Run the app tests and responsive checks.
+Ask **Java App Builder** to change only `demo.heroEmoji` in
+`app/src/main/resources/demo.properties` (default: 🚀) on `demo/commons-text-vulnerability`, run the
+app tests, and push to that branch. Its evidence PR reruns Harness CI with the new emoji.
 
 > "This is a one-property, repeatable UI change. It gives us a visible result at the end without changing an endpoint or application behavior."
 
 ### 2. Let Trivy establish the security finding (2 min)
 
-Show Commons Text **1.9**, [CVE-2022-42889 / GHSA-599f-7c49-w659](https://osv.dev/vulnerability/GHSA-599f-7c49-w659), and the fixed version **1.10.0** in Aqua Trivy.
+On the evidence PR's red Security Scans check, show Commons Text **1.9**, [CVE-2022-42889 / GHSA-599f-7c49-w659](https://osv.dev/vulnerability/GHSA-599f-7c49-w659), and the fixed version **1.10.0** in Aqua Trivy.
 
 > "The scanner has already found the dependency issue. The engineering bottleneck is choosing, testing, reviewing, and delivering the fix."
 
@@ -50,7 +59,7 @@ The remediator applies only **Commons Text 1.9 → 1.10.0**, checks the resolved
 mvn -B -f app/pom.xml clean verify
 ```
 
-After reviewing the diff and tests, give separate publishing approval. The remediator opens a **draft PR**; it does not merge or deploy. Use merged PR #16 above as the recorded example.
+Name `origin/demo/commons-text-vulnerability` as the base. After reviewing the diff and tests, give separate publishing approval. The remediator opens a **draft PR into that branch**; it does not merge or deploy.
 
 > "Cosmos does the repository work and supplies test evidence. Publishing is a separate decision, and review stays with the developer."
 
@@ -59,8 +68,8 @@ After reviewing the diff and tests, give separate publishing approval. The remed
 Follow the PR checks into the successful verification run and show:
 
 - **Build and Test:** Maven results and Test Intelligence when useful
-- **Coverage:** project and patch coverage; this work reported **91.2% project** and **94.1% patch**
-- **Security Scans:** the new image scan, with Grype and Trivy findings grouped and de-duplicated by STO rather than presented as duplicate work
+- **Coverage:** project and patch coverage, about **95% project**. `coverage-project` can show red for a few minutes until the Supply Chain stage's full report lands; wait for it rather than explaining it
+- **Security Scans:** Semgrep, Grype and Trivy in one stage, with the Grype and Trivy image findings grouped and de-duplicated by STO rather than presented as duplicate work
 - **Supply Chain:** image digest, **Download SBOM**, SBOM score, and dependency risk summary
 - **AI Security Analyst:** the verdict and explanation of the separate SAST findings, with the PR status reported back to GitHub
 
@@ -70,13 +79,13 @@ A WARN verdict is not a claim of zero vulnerabilities; it concerns the remaining
 
 ### 5. Merge and deliver through the normal gates (4–6 min)
 
-After reviewing the checks, mark the draft ready and merge it as a human decision. The merge to `main` triggers the full pipeline; do not start a duplicate run by hand.
+After reviewing the checks, mark the remediation draft ready and merge it into the fixture branch. The evidence PR turns green; merge it into `main` as a human decision. The merge to `main` triggers the full pipeline; do not start a duplicate run by hand.
 
 Show:
 
 1. The merged build and image push
 2. Deployment to `java-demo-dev` with the native canary, Prometheus and AI Verify, its smoke test, and the dev-only Resilience health probe
-   - Keep the workbench open on its Canary panel (http://localhost:8080). It polls every 5 seconds, so without a reload the rings go from a short sweep (starting) to a segmented sweep (verifying) to a near-full sweep (promoting), then settle to stable. A failed verification turns them red (rolled back). Each phase is the pipeline's own status, written to a ConfigMap, not simulated traffic. `./scripts/port-forward.sh` reconnects by itself when promotion replaces the pod it forwards to, and the panel shows "Reconnecting" with the last known phase until it does.
+   - Keep the workbench open on its Canary panel (http://localhost:8080/workbench). It polls every 5 seconds, so without a reload the rings go from a short sweep (starting) to a segmented sweep (verifying) to a near-full sweep (promoting), then settle to stable. A failed verification turns them red (rolled back). Each phase is the pipeline's own status, written to a ConfigMap, not simulated traffic. `./scripts/port-forward.sh` reconnects by itself when promotion replaces the pod it forwards to, and the panel shows "Reconnecting" with the last known phase until it does.
    - Optional: switch to the Grafana tab while the canary runs. The orange canary line appears beside stable, the error ratio stays under the 5% line AI Verify enforces, and the canary pod leaves once Harness promotes.
 3. The OPA-enforced **Approve for Production** stage
 4. Human approval, production deployment, and its smoke test
@@ -94,7 +103,7 @@ Use the **Vertical skin** selector to show:
 - **Manufacturing**
 - **Retail**, including its operational feed
 
-For the bonus moment, select **Can it run Doom?**. The hero reads **HARNESS RUNS DOOM** with **Knee-Deep in the Dead**. This is the **existing real WASM DOOM demo**, embedded with loading, error, retry, and open-in-new-tab behavior—not a recreated game or a screenshot.
+For the bonus moment, type the Konami code (↑ ↑ ↓ ↓ ← → ← → B A) on the page. It unlocks **Can it run Doom?** in the selector for that browser tab and switches to it. The hero reads **HARNESS RUNS DOOM** with **Knee-Deep in the Dead**. This is the **existing real WASM DOOM demo**, embedded with loading, error, retry, and open-in-new-tab behavior—not a recreated game or a screenshot.
 
 Finally, open the release passport. Show the digest, the verified signature and provenance, the approver, the pipeline run, the SBOM name, and the AI verdict, all supplied by the pipeline at deploy time. If they show `not_reported`, say plainly that this build was not deployed through the verification stages.
 
@@ -108,4 +117,4 @@ Finally, open the release passport. Show the digest, the verified signature and 
 - Do not merge the old red evidence PR or start a duplicate pipeline while a trigger is already running one.
 - Do not equate de-duplication with hiding findings, or an AI WARN with a clean bill of health.
 - Do not describe DOOM as a new implementation; it is the existing real WASM demo.
-- Do not claim a signed or verified release passport without the separate signed-release work.
+- Claim a verified signature and provenance only when the passport says **verified**; `not_reported` means the build skipped Verify Release.
