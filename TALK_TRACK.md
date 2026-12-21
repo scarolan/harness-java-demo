@@ -45,7 +45,7 @@ app tests, and push to that branch. Its evidence PR reruns Harness CI with the n
 
 ### 2. Let Trivy establish the security finding (2 min)
 
-On the evidence PR's red Security Scans check, show Commons Text **1.9**, [CVE-2022-42889 / GHSA-599f-7c49-w659](https://osv.dev/vulnerability/GHSA-599f-7c49-w659), and the fixed version **1.10.0** in Aqua Trivy.
+On the evidence PR, the red check is **Build and Test**: its Aqua Trivy step scans the built image and fails the stage, so the later stages are skipped (GitHub shows skipped stages as green). Open that run and show Commons Text **1.9**, [CVE-2022-42889 / GHSA-599f-7c49-w659](https://osv.dev/vulnerability/GHSA-599f-7c49-w659), and the fixed version **1.10.0** in Aqua Trivy.
 
 > "The scanner has already found the dependency issue. The engineering bottleneck is choosing, testing, reviewing, and delivering the fix."
 
