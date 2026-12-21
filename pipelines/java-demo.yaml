@@ -412,10 +412,11 @@ pipeline:
                           spec:
                             script: |
                               set -euo pipefail
+                              STABLE_VERSION=$(kubectl -n java-demo-dev get configmap demo-app-canary -o jsonpath='{.data.status\.properties}' 2>/dev/null | sed -n 's/^stableVersion=//p' || true)
                               printf '%s\n' \
                                 'state=canary' \
                                 'strategy=canary' \
-                                'stableVersion=previous' \
+                                "stableVersion=${STABLE_VERSION:-previous}" \
                                 'canaryVersion=build-<+pipeline.sequenceId>' \
                                 'traffic=1 canary pod' \
                                 'verification=pending' \
@@ -460,10 +461,11 @@ pipeline:
                                 [ "$code" = 200 ] || { echo "FAIL: canary returned $code on $path"; exit 1; }
                               done
                               grep -q 'java_demo_up 1' /tmp/canary-response
+                              STABLE_VERSION=$(kubectl -n "$NS" get configmap demo-app-canary -o jsonpath='{.data.status\.properties}' 2>/dev/null | sed -n 's/^stableVersion=//p' || true)
                               printf '%s\n' \
                                 'state=verifying' \
                                 'strategy=canary' \
-                                'stableVersion=previous' \
+                                "stableVersion=${STABLE_VERSION:-previous}" \
                                 'canaryVersion=build-<+pipeline.sequenceId>' \
                                 'traffic=1 canary pod' \
                                 'verification=http_passed' \
@@ -528,10 +530,11 @@ pipeline:
                           spec:
                             script: |
                               set -euo pipefail
+                              STABLE_VERSION=$(kubectl -n java-demo-dev get configmap demo-app-canary -o jsonpath='{.data.status\.properties}' 2>/dev/null | sed -n 's/^stableVersion=//p' || true)
                               printf '%s\n' \
                                 'state=promoting' \
                                 'strategy=canary' \
-                                'stableVersion=previous' \
+                                "stableVersion=${STABLE_VERSION:-previous}" \
                                 'canaryVersion=build-<+pipeline.sequenceId>' \
                                 'traffic=1 canary pod' \
                                 'verification=passed' \
@@ -648,10 +651,11 @@ pipeline:
                           spec:
                             script: |
                               set -euo pipefail
+                              STABLE_VERSION=$(kubectl -n java-demo-dev get configmap demo-app-canary -o jsonpath='{.data.status\.properties}' 2>/dev/null | sed -n 's/^stableVersion=//p' || true)
                               printf '%s\n' \
                                 'state=failed' \
                                 'strategy=canary' \
-                                'stableVersion=previous' \
+                                "stableVersion=${STABLE_VERSION:-previous}" \
                                 'canaryVersion=build-<+pipeline.sequenceId>' \
                                 'traffic=1 canary pod' \
                                 'verification=failed' \
