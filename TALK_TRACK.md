@@ -105,7 +105,7 @@ Use the **Vertical skin** selector to show:
 - **Manufacturing**
 - **Retail**, including its operational feed
 
-For the bonus moment, type the Konami code (↑ ↑ ↓ ↓ ← → ← → B A) on the page. It unlocks **Can it run Doom?** in the selector for that browser tab and switches to it. The hero reads **HARNESS RUNS DOOM** with **Knee-Deep in the Dead**. This is the **existing real WASM DOOM demo**, embedded with loading, error, retry, and open-in-new-tab behavior—not a recreated game or a screenshot.
+For the bonus moment, type the Konami code (↑ ↑ ↓ ↓ ← → ← → B A) on the page. It unlocks **Can it run Doom?** in the selector for that browser tab and switches to it. The hero reads **HARNESS RUNS DOOM** with **Knee-Deep in the Dead**. This is the **existing real WASM DOOM demo**, embedded with loading, error, retry, and open-in-new-tab behavior—not a recreated game or a screenshot. If it says **DOOM could not be loaded**, the Doom forward isn't running: start `./scripts/doom-port-forward.sh` and click **Retry DOOM**.
 
 Finally, open the release passport. Show the digest, the verified signature and provenance, the approver, the pipeline run, the SBOM name, and the AI verdict, all supplied by the pipeline at deploy time. If they show `not_reported`, say plainly that this build was not deployed through the verification stages.
 
