@@ -1,12 +1,12 @@
 # Talk Track: One Property to an Approved Release
 
-> **Products:** Cosmos + Harness CI/CD + STO + Harness Worker Agents
+> **Products:** Harness IDP + Cosmos + Harness CI/CD + STO + Harness Worker Agents
 > **Length:** 15–20 minutes, plus deployment time
 > **One-liner:** "Cosmos makes a safe UI change and remediates a dependency. Harness verifies the artifact and delivers it with human approval."
 
 ## The story in one line
 
-Change one visible property → fix the vulnerability Trivy finds → let Harness verify the PR → merge, deploy, approve, and show the new badge.
+Start in the developer portal → change one visible property → fix the vulnerability Trivy finds → let Harness verify the PR → merge, deploy, approve, and show the new badge.
 
 ## Evidence from this work
 
@@ -32,10 +32,24 @@ The Cosmos experts are **Java App Builder** (environment `java-workbench`) for t
 
 The vulnerable fixture is an inventory match, not an exploit demonstration.
 - To show the bonus skin, start `./scripts/doom-port-forward.sh` for `java-demo-dev` (or pass `java-demo-prod`) and keep it running. Doom is a separate existing demo service, not a workload in the Java pipeline; its ClusterIP service is preserved so the Konami Easter egg still opens the real game. `DOOM_URL` stays `http://localhost:30666` in either environment. Stop one forward before switching namespaces.
+- Open the IDP catalog and check **demo-app** (Catalog → demo-app). Its **Scorecards** tab should show scores for Production Readiness and Supply Chain Security; IDP computes them on a schedule, so after a reset or a new entity use **Rerun checks** there. Open the **Docs** tab once too: if TechDocs doesn't render, skip that beat rather than debug it live.
 - Optional: `./scripts/grafana.sh open` and keep the **Java Demo · Canary** dashboard on `java-demo-dev` in a second tab. It's for visuals only; Harness never reads it.
 - The release passport shows signature and provenance as **verified** only when the deploy's Verify Release stage succeeded for that image digest. Check a run deployed with that stage before claiming it; a local or older build shows `not_reported`.
 
 ## Run of show
+
+### 0. Start where the developer starts: the portal (2 min)
+
+Open Harness IDP as a developer. The ACME home page (a custom plugin) shows what's mine; then go to **Catalog → demo-app**.
+
+- **Who owns it and what it touches:** owned by the Customer Experience team, part of the **customer-workbench** system, provides `workbench-api`, consumes `notification-events`, and depends on `customer-profile-service`, `customer-db`, Prometheus and the HAR registry. Its relations put it in context.
+- **The rest of ACME** is around it: Payments (`payments-gateway`, `ledger-service`, an experimental `fraud-scoring`, a deprecated `legacy-billing`), the platform team's golden paths, security's SBOM attestor. Those neighbours are catalog entries, not running services; demo-app is the real one.
+- **Scorecards:** Production Readiness and Supply Chain Security score every service. demo-app is wired to a real repo, pipeline and scans; its neighbours show the gaps a platform team chases.
+- **Links:** the repo, the `java_demo` pipeline, the dev and prod workbench, the release passport and the Grafana canary dashboard are one click from the entity.
+
+> "A developer doesn't start in a pipeline. They start here: what do I own, what depends on it, and is it healthy. Everything we do next shows up back on this page."
+
+Then open the repo link and hand the change to Cosmos.
 
 ### 1. Start with a harmless Cosmos change (2 min)
 
