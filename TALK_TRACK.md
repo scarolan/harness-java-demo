@@ -10,11 +10,13 @@ Change one visible property → fix the vulnerability Trivy finds → let Harnes
 
 ## Evidence from this work
 
-- [Merged PR #16: hero emoji + Commons Text 1.10.0](https://github.com/scarolan/harness-java-demo/pull/16)
-- [Successful PR verification run](https://scdemo.harness.io/ng/account/MmFlOTM0MmQtYTIxOC00Nz/ci/orgs/acme_corp/projects/web_apps/pipelines/java_demo/executions/ae2TiCt1TeGbvZcyywwZOA/pipeline): Build/Test, Grype, Supply Chain, Security Scan, and AI Security Analyst
-- [Merge-triggered full pipeline](https://scdemo.harness.io/ng/account/MmFlOTM0MmQtYTIxOC00Nz/ci/orgs/acme_corp/projects/web_apps/pipelines/java_demo/executions/9YdD3LN3RfCGWRSE4qWITg/pipeline): the dev → approval → production path
-- [Original red fixture evidence, PR #8](https://github.com/scarolan/harness-java-demo/pull/8): retained open and unmerged as old evidence, not the clean merge path
-- [Cosmos session](https://cosmos.augmentcode.com/session?agentId=01MA5QJ6EJ9ADDHF9RV4MM7NVQ)
+From the end-to-end QA pass on 2026-12-20:
+
+- [App Builder session](https://cosmos.augmentcode.com/session?agentId=01MAB1S619BY1MG2CF3AM9MCJ4): 🚀 → 🛡️, one-line diff, 82 tests green, pushed after approval
+- [Red Trivy run](https://scdemo.harness.io/ng/account/MmFlOTM0MmQtYTIxOC00Nz/ci/orgs/acme_corp/projects/web_apps/pipelines/java_demo/executions/BZ9j808hRnSf3EC1UeeC5w/pipeline): Build and Test fails at Aqua Trivy, 1 critical
+- [Remediator session](https://cosmos.augmentcode.com/session?agentId=01MAB25KG627G8KDZ5WKN7ZZ65) and its [draft PR #52](https://github.com/scarolan/harness-java-demo/pull/52): Commons Text 1.9 → 1.10.0
+- [Green PR verification](https://scdemo.harness.io/ng/account/MmFlOTM0MmQtYTIxOC00Nz/ci/orgs/acme_corp/projects/web_apps/pipelines/java_demo/executions/UfxhPF90QgS_za6yXjHfAg/pipeline) of [evidence PR #50](https://github.com/scarolan/harness-java-demo/pull/50)
+- [Merge-triggered full pipeline](https://scdemo.harness.io/ng/account/MmFlOTM0MmQtYTIxOC00Nz/ci/orgs/acme_corp/projects/web_apps/pipelines/java_demo/executions/fgUfJOqrSdWI6UKBSlKPxQ/pipeline): dev canary → approval → production
 
 ## Before the demo
 
@@ -22,7 +24,7 @@ Change one visible property → fix the vulnerability Trivy finds → let Harnes
 
 1. `rdctl start` if Rancher Desktop is down, then wait for the `se-delegate` pod in `harness-delegate-ng`.
 2. `scripts/reset-cosmos-demo.py --status` shows the state and the next step.
-3. `scripts/reset-cosmos-demo.py` opens a green cleanup PR that removes Commons Text from `main`. Merge it when green. The merge runs the full pipeline: approve production so prod matches `main`.
+3. `scripts/reset-cosmos-demo.py` opens a green cleanup PR that removes Commons Text from `main` and puts the hero emoji back to 🚀. Merge it when green. The merge runs the full pipeline: approve production so prod matches `main`.
 4. `scripts/reset-cosmos-demo.py` again recreates `demo/commons-text-vulnerability` (Commons Text **1.9**) and its evidence PR into `main`. Wait for that PR's Trivy finding to go red, then leave the PR open.
 5. `./scripts/port-forward.sh both` and open http://localhost:8080/workbench (dev) and http://localhost:8081/workbench (prod).
 
@@ -38,8 +40,8 @@ The vulnerable fixture is an inventory match, not an exploit demonstration.
 ### 1. Start with a harmless Cosmos change (2 min)
 
 Ask **Java App Builder** to change only `demo.heroEmoji` in
-`app/src/main/resources/demo.properties` (default: 🚀) on `demo/commons-text-vulnerability`, run the
-app tests, and push to that branch. Its evidence PR reruns Harness CI with the new emoji.
+`app/src/main/resources/demo.properties` from 🚀 to any other emoji on `demo/commons-text-vulnerability`, run the
+app tests, and wait for approval before it pushes to that branch. The tests read the configured value, so any emoji passes. Its evidence PR reruns Harness CI with the new emoji.
 
 > "This is a one-property, repeatable UI change. It gives us a visible result at the end without changing an endpoint or application behavior."
 
@@ -114,7 +116,8 @@ Finally, open the release passport. Show the digest, the verified signature and 
 ## Guardrails
 
 - Do not call this self-healing production or claim a live STO → Cosmos handoff; the handoff is manual.
-- Do not merge the old red evidence PR or start a duplicate pipeline while a trigger is already running one.
+- Do not start a pipeline by hand while a trigger is already running one.
+- Do not merge another PR to `main` while a deploy runs: the newer run aborts the older one. If it happens mid-canary, the next run's canary step cleans up the leftover pod and the panel's status.
 - Do not equate de-duplication with hiding findings, or an AI WARN with a clean bill of health.
 - Do not describe DOOM as a new implementation; it is the existing real WASM demo.
 - Claim a verified signature and provenance only when the passport says **verified**; `not_reported` means the build skipped Verify Release.

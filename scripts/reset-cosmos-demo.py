@@ -3,7 +3,8 @@
 
 Run with no arguments. The helper performs only the next required step:
 
-* main contains Commons Text -> create a green cleanup PR that removes it.
+* main contains Commons Text -> create a green cleanup PR that removes it and puts the
+  hero emoji back to the rocket.
 * main is clean -> delete stale cosmos/remediate-* branches, then recreate the
   vulnerability branch and its red evidence PR.
 
@@ -31,6 +32,8 @@ FIXTURE_BRANCH = "demo/commons-text-vulnerability"
 RESET_BRANCH = "demo/cosmos-reset"
 VULNERABLE_VERSION = "1.9"
 FIXED_VERSION = "1.10.0"
+PROPERTIES_PATH = "app/src/main/resources/demo.properties"
+DEFAULT_HERO_EMOJI = "🚀"
 ROOT = Path(__file__).resolve().parents[1]
 
 DEPENDENCY = re.compile(
@@ -142,6 +145,14 @@ def prune_remediation_branches(prs: list[dict]) -> list[str]:
     return stale
 
 
+def reset_hero_emoji(properties: str) -> str:
+    """Put demo.heroEmoji back to the rocket, so every week's Cosmos prompt is the same."""
+    line = f"demo.heroEmoji={DEFAULT_HERO_EMOJI}"
+    if re.search(r"^demo\.heroEmoji=", properties, flags=re.M):
+        return re.sub(r"^demo\.heroEmoji=.*$", line, properties, flags=re.M)
+    return properties.rstrip("\n") + ("\n" if properties.strip() else "") + line + "\n"
+
+
 def publish_pr(kind: str) -> str:
     branch = RESET_BRANCH if kind == "create-cleanup" else FIXTURE_BRANCH
     old_sha = remote_branch_sha(branch)
@@ -158,8 +169,8 @@ def publish_pr(kind: str) -> str:
             commit = "Remove the completed Commons Text remediation fixture"
             body = f"""## Weekly Cosmos demo reset
 
-Removes the Commons Text dependency after a completed demo, restoring the clean baseline
-for the next vulnerability fixture. No application source changes.
+Removes the Commons Text dependency after a completed demo and puts `demo.heroEmoji` back
+to {DEFAULT_HERO_EMOJI}, restoring the clean baseline for the next run. No application source changes.
 
 Expected: Harness checks are green. Merge this PR, then run
 `scripts/reset-cosmos-demo.py` again to create the next vulnerability PR.
@@ -182,6 +193,10 @@ separate draft remediation PR targeting `{FIXTURE_BRANCH}`. After that green PR 
 this PR contains {FIXED_VERSION} and must go green before it is merged to main.
 """
         pom_file.write_text(updated)
+        if kind == "create-cleanup":
+            properties_file = worktree / PROPERTIES_PATH
+            properties_file.write_text(reset_hero_emoji(properties_file.read_text(encoding="utf-8")), encoding="utf-8")
+            run("git", "add", PROPERTIES_PATH, cwd=worktree)
         run("git", "diff", "--check", cwd=worktree)
         run("git", "add", POM_PATH, cwd=worktree)
         run("git", "commit", "-m", commit, cwd=worktree)
