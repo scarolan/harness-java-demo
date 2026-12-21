@@ -81,5 +81,47 @@ class ResetState(unittest.TestCase):
         self.assertEqual(11, pr["number"])
 
 
+class HeroEmojiTest(unittest.TestCase):
+    def test_reset_restores_the_rocket(self):
+        self.assertEqual("demo.heroEmoji=🚀\n", reset.reset_hero_emoji("demo.heroEmoji=🛡️\n"))
+
+    def test_reset_keeps_other_properties(self):
+        self.assertEqual(
+            "a=1\ndemo.heroEmoji=🚀\nb=2\n",
+            reset.reset_hero_emoji("a=1\ndemo.heroEmoji=🛡️\nb=2\n"),
+        )
+
+    def test_reset_adds_a_missing_property(self):
+        self.assertEqual("a=1\ndemo.heroEmoji=🚀\n", reset.reset_hero_emoji("a=1\n"))
+
+
+class PruneTest(unittest.TestCase):
+    def test_deletes_only_remediation_branches_without_an_open_pr(self):
+        calls = []
+
+        def fake_run(*args, **kwargs):
+            calls.append(args)
+            if args[:2] == ("git", "ls-remote"):
+                return (
+                    "a1\trefs/heads/cosmos/remediate-old\n"
+                    "b2\trefs/heads/cosmos/remediate-in-review\n"
+                )
+            return ""
+
+        original = reset.run
+        reset.run = fake_run
+        try:
+            deleted = reset.prune_remediation_branches(
+                [{"headRefName": "cosmos/remediate-in-review"}]
+            )
+        finally:
+            reset.run = original
+        self.assertEqual(["cosmos/remediate-old"], deleted)
+        self.assertIn(("git", "push", "origin", "--delete", "cosmos/remediate-old"), calls)
+        self.assertNotIn(
+            ("git", "push", "origin", "--delete", "cosmos/remediate-in-review"), calls
+        )
+
+
 if __name__ == "__main__":
     unittest.main()

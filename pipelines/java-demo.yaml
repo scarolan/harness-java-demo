@@ -825,7 +825,7 @@ pipeline:
                                 BUILT_BY="Harness CI, java_demo run #<+pipeline.sequenceId>" \
                                 SIGNATURE_VERIFICATION="$SIGNATURE" \
                                 PROVENANCE_VERIFICATION="$PROVENANCE" \
-                                APPROVED_BY="Harness production approval, run #<+pipeline.sequenceId>" \
+                                APPROVED_BY="<+pipeline.stages.approve_prod.spec.execution.steps.approval.output.approvalActivities[0].user.name> (Harness approval, run #<+pipeline.sequenceId>)" \
                                 PIPELINE_RUN_ID="<+pipeline.sequenceId>" \
                                 PIPELINE_RUN_URL="<+pipeline.executionUrl>" \
                                 SBOM_NAME="<+pipeline.stages.supply_chain.spec.execution.steps.sbom.artifact_sbom.stepArtifacts.publishedSbomArtifacts[0].sbomName>" \

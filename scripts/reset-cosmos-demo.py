@@ -3,8 +3,10 @@
 
 Run with no arguments. The helper performs only the next required step:
 
-* main contains Commons Text -> create a green cleanup PR that removes it.
-* main is clean -> recreate the vulnerability branch and its red evidence PR.
+* main contains Commons Text -> create a green cleanup PR that removes it and puts the
+  hero emoji back to the rocket.
+* main is clean -> delete stale cosmos/remediate-* branches, then recreate the
+  vulnerability branch and its red evidence PR.
 
 Merge the cleanup PR when it is green, then run the helper again. The vulnerability PR
 stays unmerged while Cosmos remediates its branch. Use --status for a read-only check.
@@ -30,6 +32,8 @@ FIXTURE_BRANCH = "demo/commons-text-vulnerability"
 RESET_BRANCH = "demo/cosmos-reset"
 VULNERABLE_VERSION = "1.9"
 FIXED_VERSION = "1.10.0"
+PROPERTIES_PATH = "app/src/main/resources/demo.properties"
+DEFAULT_HERO_EMOJI = "🚀"
 ROOT = Path(__file__).resolve().parents[1]
 
 DEPENDENCY = re.compile(
@@ -126,6 +130,29 @@ def remote_pom(branch: str) -> str:
     return run("git", "show", f"origin/{branch}:{POM_PATH}")
 
 
+def prune_remediation_branches(prs: list[dict]) -> list[str]:
+    """Delete old cosmos/remediate-* branches so this week's Remediator starts clean."""
+    in_use = {pr["headRefName"] for pr in prs}
+    output = run("git", "ls-remote", "--heads", "origin", "cosmos/remediate-*")
+    stale = [
+        line.split()[1].removeprefix("refs/heads/")
+        for line in output.splitlines()
+        if line.strip()
+    ]
+    stale = [branch for branch in stale if branch not in in_use]
+    for branch in stale:
+        run("git", "push", "origin", "--delete", branch)
+    return stale
+
+
+def reset_hero_emoji(properties: str) -> str:
+    """Put demo.heroEmoji back to the rocket, so every week's Cosmos prompt is the same."""
+    line = f"demo.heroEmoji={DEFAULT_HERO_EMOJI}"
+    if re.search(r"^demo\.heroEmoji=", properties, flags=re.M):
+        return re.sub(r"^demo\.heroEmoji=.*$", line, properties, flags=re.M)
+    return properties.rstrip("\n") + ("\n" if properties.strip() else "") + line + "\n"
+
+
 def publish_pr(kind: str) -> str:
     branch = RESET_BRANCH if kind == "create-cleanup" else FIXTURE_BRANCH
     old_sha = remote_branch_sha(branch)
@@ -142,8 +169,8 @@ def publish_pr(kind: str) -> str:
             commit = "Remove the completed Commons Text remediation fixture"
             body = f"""## Weekly Cosmos demo reset
 
-Removes the Commons Text dependency after a completed demo, restoring the clean baseline
-for the next vulnerability fixture. No application source changes.
+Removes the Commons Text dependency after a completed demo and puts `demo.heroEmoji` back
+to {DEFAULT_HERO_EMOJI}, restoring the clean baseline for the next run. No application source changes.
 
 Expected: Harness checks are green. Merge this PR, then run
 `scripts/reset-cosmos-demo.py` again to create the next vulnerability PR.
@@ -151,7 +178,7 @@ The merge starts the normal main pipeline, but production approval is not needed
 """
         else:
             updated = add_commons_text(original)
-            title = "DO NOT MERGE YET: Commons Text remediation fixture"
+            title = "Demo fixture: Commons Text (merge after Cosmos remediation)"
             commit = "Add the Commons Text vulnerability fixture on a demo branch"
             body = f"""## Intentional before state
 
@@ -166,6 +193,10 @@ separate draft remediation PR targeting `{FIXTURE_BRANCH}`. After that green PR 
 this PR contains {FIXED_VERSION} and must go green before it is merged to main.
 """
         pom_file.write_text(updated)
+        if kind == "create-cleanup":
+            properties_file = worktree / PROPERTIES_PATH
+            properties_file.write_text(reset_hero_emoji(properties_file.read_text(encoding="utf-8")), encoding="utf-8")
+            run("git", "add", PROPERTIES_PATH, cwd=worktree)
         run("git", "diff", "--check", cwd=worktree)
         run("git", "add", POM_PATH, cwd=worktree)
         run("git", "commit", "-m", commit, cwd=worktree)
@@ -232,6 +263,9 @@ def main() -> int:
         print(describe(action, pr, fixture_version))
         return 0
     if action.startswith("create-"):
+        if action == "create-fixture":
+            for branch in prune_remediation_branches(prs):
+                print(f"Deleted stale remediation branch: {branch}")
         url = publish_pr(action)
         print(f"Created: {url}")
         if action == "create-cleanup":
