@@ -1,0 +1,61 @@
+# IDP catalog entry for demo-app. Git-backed: se-account-setup's idp_catalog.tf
+# registers this file in scdemo, and IDP reads it from main. Edit it here.
+apiVersion: harness.io/v1
+kind: Component
+type: service
+identifier: demo_app
+name: demo-app
+owner: group:account/team_customer_experience
+orgIdentifier: acme_corp
+projectIdentifier: web_apps
+spec:
+  lifecycle: production
+  system: system:account.acme_corp/customer_workbench
+  providesApis:
+    - api:account.acme_corp.web_apps/workbench_api
+  consumesApis:
+    - api:account.acme_corp/notification_events
+  dependsOn:
+    - component:account.acme_corp/customer_profile_service
+    - component:account.acme_corp/notification_service
+    - resource:account.acme_corp/customer_db
+    - resource:account.acme_corp/prometheus
+    - resource:account.acme_corp/har_docker_registry
+metadata:
+  title: demo-app
+  description: >-
+    ACME's customer workbench: one Java (Javalin) service with Financial, Health,
+    Manufacturing and Retail skins, a live canary panel and a signed release
+    passport. Shipped by java_demo: scans, SBOM, signing, a native canary with
+    Prometheus and AI Verify, a chaos probe, approval, then prod.
+  tags:
+    - java
+    - javalin
+    - kubernetes
+    - canary
+    - slsa
+    - har
+  annotations:
+    github.com/project-slug: scarolan/harness-java-demo
+    backstage.io/source-location: url:https://github.com/scarolan/harness-java-demo/tree/main/
+    backstage.io/techdocs-ref: dir:.
+    harness.io/pipelines: |
+      java_demo: https://scdemo.harness.io/ng/account/MmFlOTM0MmQtYTIxOC00Nz/all/orgs/acme_corp/projects/web_apps/pipelines/java_demo/pipeline-studio
+    harness.io/services: |
+      java_demo: https://scdemo.harness.io/ng/account/MmFlOTM0MmQtYTIxOC00Nz/all/orgs/acme_corp/projects/web_apps/services/java_demo
+  links:
+    - title: Repository
+      url: https://github.com/scarolan/harness-java-demo
+      icon: github
+    - title: java_demo pipeline
+      url: https://scdemo.harness.io/ng/account/MmFlOTM0MmQtYTIxOC00Nz/all/orgs/acme_corp/projects/web_apps/pipelines/java_demo/executions
+    - title: Image in Harness Artifact Registry
+      url: https://scdemo.harness.io/ng/account/MmFlOTM0MmQtYTIxOC00Nz/all/orgs/acme_corp/registries/docker
+    - title: Dev workbench (scripts/port-forward.sh)
+      url: http://localhost:8080/workbench
+    - title: Prod workbench (scripts/port-forward.sh prod)
+      url: http://localhost:8081/workbench
+    - title: Release passport (prod)
+      url: http://localhost:8081/api/release-passport
+    - title: Canary dashboard in Grafana (scripts/grafana.sh open)
+      url: http://localhost:3000/d/java-demo-canary/java-demo-canary?refresh=10s
