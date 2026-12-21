@@ -104,7 +104,7 @@ class WorkbenchPageTest {
         Verticals.Vertical v = Verticals.find(Verticals.DEFAULT_ID).orElseThrow();
         String customized = WorkbenchPage.render("🛠️");
 
-        assertTrue(html.contains("<span class=\"demo-build-badge\"><span id=\"demo-build-emoji\" aria-hidden=\"true\">🚀</span> Demo build</span>"));
+        assertTrue(html.contains("<span class=\"demo-build-badge\"><span id=\"demo-build-emoji\" aria-hidden=\"true\">" + DemoConfig.heroEmoji() + "</span> Demo build</span>"));
         assertTrue(customized.contains("<span class=\"demo-build-badge\"><span id=\"demo-build-emoji\" aria-hidden=\"true\">🛠️</span> Demo build</span>"));
         assertTrue(customized.contains("id=\"v-emoji\" class=\"hero-emoji\">" + v.emoji()));
         String hero = customized.substring(customized.indexOf("<section id=\"vertical-hero\""),

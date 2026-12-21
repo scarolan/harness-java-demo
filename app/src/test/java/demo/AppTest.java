@@ -130,7 +130,7 @@ class AppTest {
         assertFalse(page.body().contains("<option value=\"doom\""));
         assertTrue(page.body().contains("title=\"DOOM interactive game demo\""));
         assertTrue(page.body().contains("data-src=\"http://localhost:30666\""));
-        assertTrue(page.body().contains("id=\"demo-build-emoji\" aria-hidden=\"true\">🚀</span> Demo build"));
+        assertTrue(page.body().contains("id=\"demo-build-emoji\" aria-hidden=\"true\">" + DemoConfig.heroEmoji() + "</span> Demo build"));
         assertFalse(page.body().contains("class=\"hero-mark\""));
 
         HttpResponse<String> css = get("/static/workbench.css");
