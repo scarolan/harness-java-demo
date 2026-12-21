@@ -4,7 +4,8 @@
 Run with no arguments. The helper performs only the next required step:
 
 * main contains Commons Text -> create a green cleanup PR that removes it.
-* main is clean -> recreate the vulnerability branch and its red evidence PR.
+* main is clean -> delete stale cosmos/remediate-* branches, then recreate the
+  vulnerability branch and its red evidence PR.
 
 Merge the cleanup PR when it is green, then run the helper again. The vulnerability PR
 stays unmerged while Cosmos remediates its branch. Use --status for a read-only check.
@@ -126,6 +127,21 @@ def remote_pom(branch: str) -> str:
     return run("git", "show", f"origin/{branch}:{POM_PATH}")
 
 
+def prune_remediation_branches(prs: list[dict]) -> list[str]:
+    """Delete old cosmos/remediate-* branches so this week's Remediator starts clean."""
+    in_use = {pr["headRefName"] for pr in prs}
+    output = run("git", "ls-remote", "--heads", "origin", "cosmos/remediate-*")
+    stale = [
+        line.split()[1].removeprefix("refs/heads/")
+        for line in output.splitlines()
+        if line.strip()
+    ]
+    stale = [branch for branch in stale if branch not in in_use]
+    for branch in stale:
+        run("git", "push", "origin", "--delete", branch)
+    return stale
+
+
 def publish_pr(kind: str) -> str:
     branch = RESET_BRANCH if kind == "create-cleanup" else FIXTURE_BRANCH
     old_sha = remote_branch_sha(branch)
@@ -232,6 +248,9 @@ def main() -> int:
         print(describe(action, pr, fixture_version))
         return 0
     if action.startswith("create-"):
+        if action == "create-fixture":
+            for branch in prune_remediation_branches(prs):
+                print(f"Deleted stale remediation branch: {branch}")
         url = publish_pr(action)
         print(f"Created: {url}")
         if action == "create-cleanup":

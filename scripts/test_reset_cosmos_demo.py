@@ -81,5 +81,33 @@ class ResetState(unittest.TestCase):
         self.assertEqual(11, pr["number"])
 
 
+class PruneTest(unittest.TestCase):
+    def test_deletes_only_remediation_branches_without_an_open_pr(self):
+        calls = []
+
+        def fake_run(*args, **kwargs):
+            calls.append(args)
+            if args[:2] == ("git", "ls-remote"):
+                return (
+                    "a1\trefs/heads/cosmos/remediate-old\n"
+                    "b2\trefs/heads/cosmos/remediate-in-review\n"
+                )
+            return ""
+
+        original = reset.run
+        reset.run = fake_run
+        try:
+            deleted = reset.prune_remediation_branches(
+                [{"headRefName": "cosmos/remediate-in-review"}]
+            )
+        finally:
+            reset.run = original
+        self.assertEqual(["cosmos/remediate-old"], deleted)
+        self.assertIn(("git", "push", "origin", "--delete", "cosmos/remediate-old"), calls)
+        self.assertNotIn(
+            ("git", "push", "origin", "--delete", "cosmos/remediate-in-review"), calls
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
